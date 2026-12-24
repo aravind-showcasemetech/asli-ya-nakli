@@ -151,6 +151,6 @@ Add its script and Bulbul voices to its row in `languages.ts`, its name to `scri
 
 ## Known limits
 
-- Translations are checked by machine and still need native speakers to read them.
+- Most text was translated and checked by Sarvam models, and a few short labels were written by hand. Native speakers still need to read all of it.
 - Speech has been tested with generated voices, not yet with real people, noisy rooms or a range of phones.
 - The player cannot talk over the caller.
