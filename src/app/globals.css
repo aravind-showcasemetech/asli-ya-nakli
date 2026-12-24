@@ -27,6 +27,7 @@
   body {
     font-size: 1.125rem;
     line-height: 1.55;
+    overflow-wrap: break-word; /* Tamil and Malayalam words can be wider than a phone. */
   }
   h1,
   h2,

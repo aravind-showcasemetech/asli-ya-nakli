@@ -132,12 +132,13 @@ Visitors are counted by a keyed hash of their address. Without Upstash Redis, ea
 
 | Path | What is there |
 |---|---|
-| `src/app/(pick)` | Language choice at `/` |
-| `src/app/[lang]` | Home, lessons and the call page |
+| `src/app/(home)` | The landing page at `/`, in English |
+| `src/app/[lang]` | The landing page, lessons and Studio in each language |
 | `src/app/api/call` | `start`, `turn`, `debrief`, `rewind` |
 | `src/lib/server` | Sarvam client, caller, referee, coach, session, limits |
 | `src/lib` | Languages, scenarios, scoring, number removal |
-| `src/components/call` | Call screen, browser audio, report |
+| `src/components/landing` | Landing page sections |
+| `src/components/call` | Studio, call screen, browser audio, report |
 | `src/i18n` | Text for each language; `en.json` is the source |
 | `scripts/translate.mjs` | Translates with 105B, then checks script and meaning with Prism |
 

@@ -13,7 +13,7 @@ export default async function Learn({ params }: PageProps<"/[lang]/learn">) {
   const { lang } = await params;
   const t = await getDictionary(lang);
   return (
-    <Frame lang={lang} t={t}>
+    <Frame lang={lang} t={t} path="/learn">
       <div className="shell pt-6 lg:pt-12">
         <h1 className="max-w-3xl text-4xl font-extrabold sm:text-5xl">{t.learnTitle}</h1>
         <p className="mt-5 max-w-prose text-xl">{t.learnIntro}</p>
@@ -41,8 +41,8 @@ export default async function Learn({ params }: PageProps<"/[lang]/learn">) {
             </li>
           ))}
         </ul>
-        <Link href={`/${lang}`} className="btn btn-ink mt-4">
-          {t.homeLink}
+        <Link href={`/${lang}/studio`} className="btn btn-ink mt-4">
+          {t.openStudio}
         </Link>
       </div>
     </Frame>

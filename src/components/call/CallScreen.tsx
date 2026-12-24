@@ -8,24 +8,28 @@ import { Rosette } from "../Rosette";
 import { CallFailed, getReport, rewindCall, sendReply, startCall, type CallError, type Opened } from "./api";
 import { CallAudio } from "./audio";
 import { Report } from "./Report";
+import type { Caller } from "./Studio";
 
 type Phase = "ready" | "ringing" | "connecting" | "speaking" | "listening" | "typing" | "thinking" | "reporting" | "report" | "failed";
 
 type Props = {
   lang: string;
   t: Dictionary;
-  scenario: string;
   length: "quick" | "full";
-  caller: { name: string; org: string; wantsCode: boolean };
+  caller: Caller;
+  /** True from the first ring until the report, so the caller is not switched halfway. */
+  onBusy: (busy: boolean) => void;
+  onLeave: () => void;
 };
+
+type Said = { who: "caller" | "player"; text: string };
 
 /** Two silent turns in a row and we stop waiting for a voice and offer typing. */
 const MAX_SILENCES = 2;
 
-export function CallScreen({ lang, t, scenario, length, caller }: Props) {
+export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) {
   const [phase, setPhase] = useState<Phase>("ready");
-  const [line, setLine] = useState("");
-  const [heard, setHeard] = useState("");
+  const [said, setSaid] = useState<Said[]>([]);
   const [code, setCode] = useState("");
   const [showCode, setShowCode] = useState(false);
   const [byText, setByText] = useState(false);
@@ -42,6 +46,7 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
   /** Changes whenever a call starts or ends, so work from an older call is ignored. */
   const callId = useRef(0);
   const meter = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
 
   useEffect(
     () => () => {
@@ -50,6 +55,15 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
     },
     [],
   );
+
+  const busy = !["ready", "report", "failed"].includes(phase);
+  useEffect(() => onBusy(busy), [busy, onBusy]);
+
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight });
+  }, [said, phase]);
+
+  const add = (who: Said["who"], text: string) => setSaid((before) => [...before, { who, text }]);
 
   const showLevel = (level: number) => meter.current?.style.setProperty("scale", String(1 + level * 0.35));
 
@@ -67,7 +81,7 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
     audio.current.startRinging();
     setError(null);
     // The first line is written while the phone rings, so answering feels instant.
-    opening.current = startCall(lang, scenario, length);
+    opening.current = startCall(lang, caller.id, length);
     opening.current.catch(() => undefined);
     setPhase("ringing");
   }
@@ -78,8 +92,7 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
     if (!device) return;
     device.stopRinging();
     setPhase("connecting");
-    setHeard("");
-    setLine("");
+    setSaid([]);
     setShowCode(false);
     silences.current = 0;
     try {
@@ -97,7 +110,7 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
   }
 
   async function callerTurn(id: number, reply: { line: string; audio: string | null; asking: boolean }) {
-    setLine(reply.line);
+    add("caller", reply.line);
     if (reply.asking && caller.wantsCode) setShowCode(true);
     setPhase("speaking");
     if (reply.audio) await audio.current?.play(reply.audio);
@@ -127,7 +140,7 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
       const next = await sendReply(token.current, reply);
       if (id !== callId.current) return;
       token.current = next.token;
-      setHeard(next.heard ?? "");
+      if (next.heard) add("player", next.heard);
       if (next.outcome) await finish();
       else await callerTurn(id, next);
     } catch (reason) {
@@ -157,6 +170,20 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
     void connect(rewindCall(token.current, turn));
   }
 
+  function reset() {
+    callId.current++;
+    audio.current?.close();
+    audio.current = null;
+    setSaid([]);
+    setReport(null);
+    setPhase("ready");
+  }
+
+  function leave() {
+    reset();
+    onLeave();
+  }
+
   function toggleTyping() {
     typing.current = !typing.current;
     setByText(typing.current);
@@ -170,7 +197,7 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
   }
 
   if (phase === "report" && report) {
-    return <Report t={t} lang={lang} report={report} onReplay={replay} />;
+    return <Report t={t} lang={lang} report={report} onReplay={replay} onAnother={leave} />;
   }
 
   const status: Partial<Record<Phase, string>> = {
@@ -186,52 +213,72 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
   const live = ["speaking", "listening", "typing", "thinking"].includes(phase);
 
   return (
-    <main className="flex min-h-dvh flex-col overflow-x-clip bg-night text-paper-light">
-      <p className="bg-paper py-1.5 text-center text-base font-semibold text-ink">{t.practiceOnly}</p>
+    <section aria-label={caller.name} className="flex h-full flex-col overflow-hidden bg-night text-paper-light">
+      <p className="bg-asli py-1.5 text-center text-base font-semibold">{t.practiceOnly}</p>
 
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-8 pb-8">
+      <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 pt-5 pb-6">
+        {(phase === "ready" || phase === "failed") && (
+          <button type="button" onClick={leave} className="-mt-2 min-h-11 self-start underline underline-offset-4 lg:hidden">
+            {t.changeCaller}
+          </button>
+        )}
+
         <div className="text-center">
-          <h1 className="text-3xl font-bold">{caller.name}</h1>
+          <h2 className="text-3xl">{caller.name}</h2>
           <p className="text-lg text-line">{caller.org}</p>
-          <p className="mt-3 min-h-7 font-medium" role="status">
+          <p className="mt-1 min-h-7 font-medium text-paper" role="status">
             {status[phase]}
           </p>
         </div>
 
         {showCode && live && (
-          <aside className="sms-arrive mt-4 rounded-xl bg-paper-light px-4 py-3 text-ink">
+          <aside className="sms-arrive mt-3 rounded-xl bg-paper-light px-4 py-3 text-ink">
             <p className="text-base font-semibold">{t.smsTitle}</p>
             <p>{t.smsBody.replace("{code}", code)}</p>
           </aside>
         )}
 
-        <div className="relative my-6 grid flex-1 place-items-center">
-          <div ref={meter} className="absolute transition-[scale] duration-75">
-            <Rosette
-              className={`size-72 ${phase === "listening" ? "text-paper" : "text-asli"} ${live ? "opacity-40" : ""} ${phase === "speaking" || phase === "ringing" ? "rosette-turn" : ""}`}
-            />
-          </div>
-          {phase === "ready" ? (
-            <div className="relative space-y-3 rounded-xl bg-night-raised px-5 py-5">
-              <p>{t.beforeYouAnswer}</p>
-              <p className="font-semibold">{t.neverReal}</p>
-              <p className="text-base text-line">{t.privacy}</p>
+        <div className="relative my-4 min-h-0 flex-1">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
+            <div ref={meter} className="transition-[scale] duration-75">
+              <Rosette
+                className={`size-72 sm:size-96 ${phase === "listening" ? "text-paper" : "text-asli"} ${live ? "opacity-30" : ""} ${phase === "speaking" || phase === "ringing" ? "rosette-turn" : ""}`}
+              />
             </div>
-          ) : phase === "failed" && error ? (
-            <p className="relative rounded-xl bg-night-raised px-5 py-5 text-center" role="alert">
-              {errorText[error]}
-            </p>
-          ) : (
-            live && (
-              <div className="relative w-full space-y-3 text-center">
-                {heard && phase !== "listening" && (
-                  <p className="text-base text-line">
-                    {t.youSaid}: {heard}
-                  </p>
-                )}
-                <p className="text-xl leading-relaxed font-medium">{line}</p>
+          </div>
+
+          {phase === "ready" && (
+            <div className="relative flex h-full flex-col overflow-y-auto">
+              <div className="m-auto max-w-lg space-y-3 rounded-xl bg-night-raised px-5 py-5">
+                <p>{t.beforeYouAnswer}</p>
+                <p className="font-semibold">{t.neverReal}</p>
+                <p className="text-base text-line">{t.privacy}</p>
               </div>
-            )
+            </div>
+          )}
+          {phase === "failed" && error && (
+            <div className="relative grid h-full place-items-center">
+              <p className="rounded-xl bg-night-raised px-5 py-5 text-center" role="alert">
+                {errorText[error]}
+              </p>
+            </div>
+          )}
+          {(live || phase === "reporting") && (
+            <div ref={log} role="log" aria-label={t.conversation} tabIndex={0} className="relative h-full overflow-y-auto">
+              <ol className="flex min-h-full flex-col justify-end gap-3">
+                {said.map((entry, i) => (
+                  <li
+                    key={i}
+                    className={`w-fit max-w-[88%] rounded-2xl px-4 py-2.5 text-xl leading-normal ${
+                      entry.who === "caller" ? "rounded-bl-sm bg-night-raised" : "self-end rounded-br-sm bg-asli"
+                    }`}
+                  >
+                    <span className="sr-only">{entry.who === "caller" ? caller.name : t.youSaid}: </span>
+                    {entry.text}
+                  </li>
+                ))}
+              </ol>
+            </div>
           )}
         </div>
 
@@ -265,15 +312,15 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
 
         {phase === "ready" && (
           <button type="button" onClick={ring} className="btn bg-paper text-xl text-ink">
-            {t.homeLink}
+            {t.startCall}
           </button>
         )}
 
         {phase === "ringing" && (
           <div className="grid grid-cols-2 gap-3">
-            <Link href={`/${lang}`} className="btn bg-stamp text-paper-light">
+            <button type="button" onClick={reset} className="btn bg-stamp text-paper-light">
               {t.decline}
-            </Link>
+            </button>
             <button
               type="button"
               onClick={() => opening.current && void connect(opening.current)}
@@ -315,6 +362,6 @@ export function CallScreen({ lang, t, scenario, length, caller }: Props) {
           </div>
         )}
       </div>
-    </main>
+    </section>
   );
 }

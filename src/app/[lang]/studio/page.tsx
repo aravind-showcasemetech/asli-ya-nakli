@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { Studio } from "@/components/call/Studio";
+import { LanguageMenu } from "@/components/LanguageMenu";
+import { getDictionary } from "@/i18n";
+import { SCENARIO } from "@/lib/scenarios";
+import { SCENARIOS } from "@/lib/types";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/studio">): Promise<Metadata> {
+  const t = await getDictionary((await params).lang);
+  return { title: t.studioTitle, description: t.studioIntro };
+}
+
+export default async function StudioPage({ params, searchParams }: PageProps<"/[lang]/studio">) {
+  const { lang } = await params;
+  const { call, length } = await searchParams;
+  const t = await getDictionary(lang);
+  return (
+    <Studio
+      key={`${lang}-${call}`}
+      lang={lang}
+      t={t}
+      picked={SCENARIOS.find((id) => id === call) ?? null}
+      startLength={length === "quick" ? "quick" : "full"}
+      callers={SCENARIOS.map((id) => ({
+        id,
+        name: SCENARIO[id].callerName,
+        org: SCENARIO[id].org,
+        wantsCode: SCENARIO[id].wants === "code",
+      }))}
+      languageMenu={<LanguageMenu lang={lang} path="/studio" title={t.menuTitle} />}
+    />
+  );
+}

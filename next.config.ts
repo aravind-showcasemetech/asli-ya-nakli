@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
     },
   },
+  // Calls used to have their own pages. Two letters, so that /api/call is left alone.
+  async redirects() {
+    return [{ source: "/:lang([a-z]{2})/call/:call", destination: "/:lang/studio?call=:call", permanent: false }];
+  },
   async headers() {
     return [
       {

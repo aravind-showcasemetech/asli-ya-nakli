@@ -14,15 +14,14 @@ const RESULT = {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-type Props = { t: Dictionary; lang: string; report: ReportData; onReplay: (turn: number) => void };
+type Props = { t: Dictionary; lang: string; report: ReportData; onReplay: (turn: number) => void; onAnother: () => void };
 
-export function Report({ t, lang, report, onReplay }: Props) {
+export function Report({ t, lang, report, onReplay, onAnother }: Props) {
   const [copied, setCopied] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
     heading.current?.focus();
     return () => player.current?.pause();
   }, []);
@@ -49,7 +48,8 @@ export function Report({ t, lang, report, onReplay }: Props) {
   }
 
   return (
-    <main className="shell max-w-3xl py-8 sm:py-12">
+    <section className="h-full overflow-y-auto bg-paper">
+      <div className="shell max-w-3xl py-10 sm:py-12">
       <h1
         ref={heading}
         tabIndex={-1}
@@ -116,9 +116,9 @@ export function Report({ t, lang, report, onReplay }: Props) {
       )}
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href={`/${lang}`} className="btn btn-ink">
+        <button type="button" onClick={onAnother} className="btn btn-ink">
           {t.practiseAnother}
-        </Link>
+        </button>
         <button type="button" onClick={() => void share()} className="btn btn-line">
           {copied ? t.copied : t.share}
         </button>
@@ -127,6 +127,7 @@ export function Report({ t, lang, report, onReplay }: Props) {
         </Link>
       </div>
       <p className="mt-10 border-t border-line pt-5 font-medium">{t.helpline}</p>
-    </main>
+      </div>
+    </section>
   );
 }

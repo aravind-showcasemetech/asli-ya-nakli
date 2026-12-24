@@ -24,9 +24,24 @@ const LANGUAGES = {
 };
 /** What a short text means, for the ones that are unclear when read alone. */
 const NOTES = {
+  openStudio: "Button. The Studio is the page in this app where people practise calls. Write the word Studio in the local script.",
+  studioTitle: "Page name: Studio, written in the local script.",
+  navHow: "Menu link: how this app works.",
+  navTricks: "Menu link to the lesson about the seven tricks scammers use.",
+  sampleSlip: "Example of what a frightened person says to a scammer on the phone.",
+  problemAmount: "An amount of money in rupees. Keep the digits and the rupee sign, write crore in the local script.",
+  problemLost: "Follows the amount of money: this much is what people reported losing.",
+  problemRate: "Complaints made to the police about fraud. One about every 13 seconds.",
+  problemSource: "Where the number comes from.",
+  howTitle: "Heading: experience a scammer's trick once in a safe place, for practice.",
+  safeTitle: "Heading: it is safe to practise here.",
+  callLength: "Label above a choice of 1 minute or 3 minutes.",
+  changeCaller: "Button that goes back to the list of callers.",
+  conversation: "Label for the written conversation between the caller and the player.",
   answer: "Button that picks up a ringing phone call. Not an answer to a question.",
   decline: "Button that rejects a ringing phone call.",
-  homeLink: "Link that starts a pretend phone call for practice.",
+  startCall: "Button that starts a pretend phone call for practice.",
+  builtWith: "Credit line: this app was made using Sarvam AI.",
   quick: "Length of a call: one minute.",
   full: "Length of a call: three minutes.",
   smsBody: "Text message. The code is a made-up one, for practice. Translate the word pretend too.",
@@ -53,6 +68,16 @@ const wanted = args.filter((a) => a in LANGUAGES);
 const file = (lang) => new URL(`../src/i18n/${lang}.json`, import.meta.url);
 const read = async (lang) => JSON.parse(await readFile(file(lang), "utf8").catch(() => "{}"));
 const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();
+
+/** Numbers of two or more digits, in any script's digits. One-digit numbers may become words. */
+const numbers = (text) =>
+  text
+    .replace(/\p{Nd}/gu, (d) => {
+      const zero = [...Array(10).keys()].find((n) => !/\p{Nd}/u.test(String.fromCodePoint(d.codePointAt(0) - n - 1)));
+      return zero === undefined ? d : String(zero);
+    })
+    .match(/\d{2,}/g) ?? [];
+const sameNumbers = (a, b) => numbers(a).sort().join() === numbers(b).sort().join();
 
 /** Stays inside the pay-as-you-go rate limit of 60 chat requests a minute. */
 const MIN_GAP_MS = 1100;
@@ -88,7 +113,7 @@ async function translate([language, script], strings) {
     messages: [
       {
         role: "system",
-        content: `You translate English into ${language}, written in ${script} script, for a phone app that teaches people aged 10 to 70 to spot scam phone calls. Use simple, everyday spoken ${language}, not formal or literary words, and address the reader politely. Write common English words (OTP, SMS, scam, call, practice) in ${script} script. Short labels stay short. Keep {placeholders}, digits and "Sarvam AI" exactly as they are. Translate only what is written; add nothing.
+        content: `You translate English into ${language}, written in ${script} script, for a phone app that teaches people aged 10 to 70 to spot scam phone calls. Use simple, everyday spoken ${language}, not formal or literary words, and address the reader politely. Write common English words (OTP, SMS, scam, call, practice) in ${script} script. Short labels stay short. Keep {placeholders}, digits and "Sarvam AI" exactly as they are. Translate only what is written; add nothing. Translate the meaning: never just spell an English sentence out in ${script} letters.
 The keys tell you where a text is used: "answer" and "decline" are phone call buttons; keys ending in _line are said by a scammer; keys ending in _reply are what the reader answers, in the first person.`,
       },
       // Plain lines, not JSON: given JSON, the model tends to hand short labels back in English.
@@ -127,7 +152,7 @@ async function accept([language, script], strings, translated) {
     const own = text.match(letters)?.length ?? 0;
     const latin = text.replace(/\{\w+\}|Sarvam AI/g, "").match(/[a-z]/gi)?.length ?? 0;
     const tooLong = text.length > strings[key].length * 2 + 15; // it translated the note as well
-    return !tooLong && own > latin * 2 && own > 1 && placeholders(text) === placeholders(strings[key]);
+    return !tooLong && sameNumbers(text, strings[key]) && own > latin * 2 && own > 1 && placeholders(text) === placeholders(strings[key]);
   });
   if (passed.length === 0) return {};
   const { answers } = await sarvam("/v2/systemone", {

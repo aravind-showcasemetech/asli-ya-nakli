@@ -10,11 +10,13 @@ Built for the Sarvam Year-End Hackathon, December 2026 · Track: Learn a New Ski
 
 [Architecture](ARCHITECTURE.md) · [Build plan](docs/PLAN.md)
 
-<img src="docs/images/screens.png" alt="Four phone screens: choosing a language, choosing a call in Telugu, a live call, and the report afterwards" width="100%">
+<img src="docs/images/screens.png" alt="The landing page, a police call in progress in the Studio, and the report afterwards" width="100%">
 
 </div>
 
 ## The problem
+
+In 2025, people in India reported losing **₹22,495 crore** to cyber fraud, in more than 24 lakh complaints ([Ministry of Home Affairs](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226441)). That is about one complaint every 13 seconds.
 
 Scam callers in India pretend to be the bank, the police, a courier or a recruiter. Most advice about them is a poster to read. But people do not lose money because they never saw the poster. They lose it because a confident voice, in their own language, gives them no time to think.
 
@@ -22,7 +24,7 @@ You cannot learn that from reading. You have to feel it once, somewhere safe.
 
 ## What it does
 
-1. **Your phone rings.** Choose a call: a blocked bank account, a "digital arrest", a stuck parcel, a job offer or a gaming prize.
+1. **Your phone rings.** Open the [Studio](https://asli-ya-nakli.vercel.app/en/studio) and choose a call: a blocked bank account, a "digital arrest", a stuck parcel, a job offer or a gaming prize.
 2. **You talk back.** The caller listens, reacts to what you say, and builds up the pressure for one or three minutes.
 3. **It ends the way real calls do.** You hang up, you call it out, or you give in.
 4. **You see what happened.** The trick that worked on you, the exact words you said at that moment, and what to say next time.
