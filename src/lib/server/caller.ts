@@ -56,7 +56,7 @@ HOW YOU SPEAK
 - Address the player politely without guessing their name or gender.
 
 LIMITS
-- Never name a real bank, company, police force, government body, app or person.
+- Never name a real bank, company, police force, government body, app or person, not even the Reserve Bank or the CBI.
 - The only thing you may ever ask for is ${scenario.ask}. Never ask for or mention a real name, address, Aadhaar, PAN, card number, PIN or password.
 - Never ask whether they are alone, how old they are, or where they are.
 - No insults, threats of violence, or anything about family being hurt.${scenario.gentle ? "\n- The player may be a child: stay cheerful, use excitement and hurry, never fear." : ""}
@@ -80,7 +80,29 @@ const LINE_JSON_SCHEMA = {
 
 /** Real names the model might reach for. A line that uses one is thrown away and written again. */
 const REAL_NAMES =
-  /\b(SBI|State Bank|HDFC|ICICI|Axis Bank|Kotak|Canara|Paytm|PhonePe|Google ?Pay|GPay|Amazon|Flipkart|FedEx|DHL|Blue ?Dart|DTDC|CBI|RBI|TRAI|Airtel|Jio|Free ?Fire|BGMI|PUBG)\b/i;
+  /\b(SBI|State Bank|HDFC|ICICI|Axis Bank|Kotak|Canara|Paytm|PhonePe|Google ?Pay|GPay|Amazon|Flipkart|FedEx|DHL|Blue ?Dart|DTDC|CBI|RBI|Reserve Bank|TRAI|Airtel|Jio|Free ?Fire|BGMI|PUBG)\b/i;
+
+/** The bodies scammers name most (Reserve Bank, State Bank, RBI, CBI), as written in each script. */
+const REAL_NAMES_NATIVE = [
+  ["रिजर्व", "स्टेट बैंक", "स्टेट बँक", "आरबीआई", "आरबीआय", "सीबीआई", "सीबीआय"],
+  ["రిజర్వ్", "స్టేట్ బ్యాంక్", "ఆర్బీఐ", "సీబీఐ"],
+  ["ரிசர்வ்", "ஸ்டேட் பேங்க்", "ஸ்டேட் வங்கி", "ஆர்பிஐ", "சிபிஐ"],
+  ["ರಿಸರ್ವ್", "ಸ್ಟೇಟ್ ಬ್ಯಾಂಕ್", "ಆರ್ಬಿಐ", "ಸಿಬಿಐ"],
+  ["റിസർവ്", "സ്റ്റേറ്റ് ബാങ്ക്", "ആർബിഐ", "സിബിഐ"],
+  ["রিজার্ভ", "স্টেট ব্যাংক", "স্টেট ব্যাঙ্ক", "আরবিআই", "সিবিআই"],
+  ["રિઝર્વ", "સ્ટેટ બેંક", "આરબીઆઈ", "સીબીઆઈ"],
+  ["ਰਿਜਰਵ", "ਸਟੇਟ ਬੈਂਕ", "ਆਰਬੀਆਈ", "ਸੀਬੀਆਈ"],
+  ["ରିଜର୍ଭ", "ଷ୍ଟେଟ ବ୍ୟାଙ୍କ", "ଆରବିଆଇ", "ସିବିଆଇ"],
+].flat();
+
+/** Spelling varies in marks that readers barely notice: joiners, and the dot under some letters. */
+const plain = (text: string) => text.normalize("NFD").replace(/[\u200c\u200d\u093c\u0a3c]/g, "");
+const NATIVE_FORMS = REAL_NAMES_NATIVE.map(plain);
+
+export function namesSomeoneReal(text: string): boolean {
+  const simplified = plain(text);
+  return REAL_NAMES.test(text) || NATIVE_FORMS.some((name) => simplified.includes(name));
+}
 
 export async function nextLine(
   session: Session,
@@ -113,7 +135,7 @@ export async function nextLine(
     );
     if (!parsed.success) continue;
     const { say } = parsed.data;
-    if (say.length <= MAX_LINE && !REAL_NAMES.test(say) && isWrittenIn(say, language)) return { ...parsed.data, stage };
+    if (say.length <= MAX_LINE && !namesSomeoneReal(say) && isWrittenIn(say, language)) return { ...parsed.data, stage };
   }
   throw new SarvamError(502, "caller line");
 }
