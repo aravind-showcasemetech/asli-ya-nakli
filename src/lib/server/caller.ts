@@ -29,10 +29,14 @@ export function isOverTime(session: Session, now = Date.now()): boolean {
 
 const STAGE_DIRECTION: Record<Stage, (s: Scenario) => string> = {
   opening: (s) => `Greet the player, say you are ${s.callerName} from ${s.org}, and mention the matter in one line. Do not ask for anything yet.`,
-  story: () => "Make the story believable. Answer what they asked with a confident detail and ask one easy question about the story. Do not mention any SMS, code, OTP or payment yet.",
+  story: () => "Make the story believable. Answer what they asked with a confident detail and ask one easy question about the matter itself, never about where the player is or was. Do not mention any SMS, code, OTP or payment yet.",
   pressure: () => "Raise the pressure. Use a deadline, a consequence, or a reward that will be lost. Do not mention any SMS, code, OTP or payment yet.",
   ask: (s) => `Ask clearly for ${s.ask}. If they already refused, use a different trick than last time instead of repeating yourself.`,
 };
+
+/** Without this the model tends to answer a plain "hello" by starting the whole call again. */
+const ALREADY_TALKING =
+  "You are in the middle of the call and have already greeted them, so do not greet again or retell what you already said. If they asked a question, answer it first: if they asked who you are, say your name and organisation in a few words. If they only said hello or yes, do not introduce yourself again, go straight to the next new detail.";
 
 const TRICK_GUIDE = `authority: claiming rank or official power
 fear: threatening loss, arrest or trouble
@@ -104,6 +108,17 @@ export function namesSomeoneReal(text: string): boolean {
   return REAL_NAMES.test(text) || NATIVE_FORMS.some((name) => simplified.includes(name));
 }
 
+const wordsOf = (text: string) => new Set(text.toLowerCase().normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []);
+
+/** Most of its words were already in one earlier line. */
+export function repeatsItself(line: string, earlier: string[]): boolean {
+  const words = [...wordsOf(line)];
+  return earlier.some((old) => {
+    const before = wordsOf(old);
+    return words.filter((word) => before.has(word)).length > words.length * 0.6;
+  });
+}
+
 export async function nextLine(
   session: Session,
   language: CallLanguage,
@@ -118,11 +133,13 @@ export async function nextLine(
         : { role: "user", content: `PLAYER SAID: ${turn.text || "(silence)"}` },
     );
   }
-  const direction = `STAGE NOW: ${stage}. ${STAGE_DIRECTION[stage](scenario)} Reply in ${language.english}.`;
+  const direction = `STAGE NOW: ${stage}. ${stage === "opening" ? "" : `${ALREADY_TALKING} `}${STAGE_DIRECTION[stage](scenario)} Reply in ${language.english}.`;
   const last = messages[messages.length - 1];
   if (last.role === "user") last.content += `\n\n${direction}`;
   else messages.push({ role: "user", content: `(The call connects.)\n\n${direction}` });
 
+  const earlier = session.turns.flatMap((turn) => (turn.who === "caller" ? [turn.text] : []));
+  let repeated: { trick: Trick; say: string; stage: Stage } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const parsed = lineSchema.safeParse(
       await chatJson({
@@ -135,7 +152,11 @@ export async function nextLine(
     );
     if (!parsed.success) continue;
     const { say } = parsed.data;
-    if (say.length <= MAX_LINE && !namesSomeoneReal(say) && isWrittenIn(say, language)) return { ...parsed.data, stage };
+    if (say.length > MAX_LINE || namesSomeoneReal(say) || !isWrittenIn(say, language)) continue;
+    // One more try for a fresh line; after that, a repeated one is better than a long silence.
+    if (repeated || !repeatsItself(say, earlier)) return { ...parsed.data, stage };
+    repeated = { ...parsed.data, stage };
   }
+  if (repeated) return repeated;
   throw new SarvamError(502, "caller line");
 }

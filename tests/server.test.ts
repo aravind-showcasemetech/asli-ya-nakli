@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callLanguage } from "@/lib/languages";
 import { emotionFor, speakAsCaller, voiceFor } from "@/lib/server/voice";
-import { isOverTime, namesSomeoneReal, stageOf } from "@/lib/server/caller";
+import { isOverTime, namesSomeoneReal, repeatsItself, stageOf } from "@/lib/server/caller";
 import { rewind } from "@/lib/server/call";
 import { isCrossSite } from "@/lib/server/http";
 import { rule } from "@/lib/server/referee";
@@ -153,4 +153,18 @@ describe("real names", () => {
     "leaves our invented ones alone: %s",
     (text) => expect(namesSomeoneReal(text)).toBe(false),
   );
+});
+
+describe("repeated lines", () => {
+  const opening = "Hello, I am Ravi Kumar from Sagar Bank. Your KYC has expired and your account will be blocked today.";
+
+  it("notices the introduction coming round again", () => {
+    expect(repeatsItself(`${opening} Did you know?`, [opening])).toBe(true);
+    expect(repeatsItself("నమస్కారం అండి, మీ KYC ఈరోజు expire అయింది.", ["నమస్కారం అండి, మీ KYC ఈరోజు expire అయింది."])).toBe(true);
+  });
+
+  it("lets the story move on", () => {
+    expect(repeatsItself("The system locks it at five this evening. When did you last update it?", [opening])).toBe(false);
+    expect(repeatsItself(opening, [])).toBe(false);
+  });
 });
