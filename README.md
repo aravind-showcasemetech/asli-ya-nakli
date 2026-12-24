@@ -6,6 +6,8 @@
 
 Built for the Sarvam Year-End Hackathon, December 2026 · Track: Learn a New Skill
 
+### [▶ Try it live](https://asli-ya-nakli.vercel.app)
+
 [Architecture](ARCHITECTURE.md) · [Build plan](docs/PLAN.md)
 
 <img src="docs/images/screens.png" alt="Four phone screens: choosing a language, choosing a call in Telugu, a live call, and the report afterwards" width="100%">
