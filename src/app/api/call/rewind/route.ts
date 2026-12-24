@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { callLanguage } from "@/lib/languages";
-import { SCENARIO } from "@/lib/scenarios";
 import { rewind } from "@/lib/server/call";
 import { fail, guarded } from "@/lib/server/http";
 import { allow } from "@/lib/server/limits";
-import { speak } from "@/lib/server/sarvam";
 import { open, seal } from "@/lib/server/session";
+import { speakAsCaller } from "@/lib/server/voice";
 
 export const maxDuration = 60;
 
@@ -20,10 +19,9 @@ export async function POST(request: Request) {
     const again = rewind(session, body.data.turn);
     const language = callLanguage(session.lang);
     const line = again?.turns.at(-1);
-    if (!again || !language || !line) return fail("bad_request");
+    if (!again || !language || line?.who !== "caller") return fail("bad_request");
     if (!(await allow("turn", request))) return fail("busy");
-    const speaker = language.voices[SCENARIO[session.scenario].voice];
-    const audio = await speak(line.text, language.code, speaker, 1.05).catch(() => null);
+    const audio = await speakAsCaller(session.scenario, language, line.text, line.trick);
     return Response.json({
       token: seal(again),
       heard: null,

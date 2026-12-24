@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { isOverTime, stageOf } from "@/lib/server/caller";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { callLanguage } from "@/lib/languages";
+import { emotionFor, speakAsCaller, voiceFor } from "@/lib/server/voice";
+import { isOverTime, namesSomeoneReal, stageOf } from "@/lib/server/caller";
 import { rewind } from "@/lib/server/call";
 import { isCrossSite } from "@/lib/server/http";
 import { rule } from "@/lib/server/referee";
@@ -89,4 +91,66 @@ it("turns away requests made from other sites", () => {
   const from = (site: string) => isCrossSite(new Request("https://x.test", { headers: { "sec-fetch-site": site } }));
   expect(from("cross-site")).toBe(true);
   expect(from("same-origin")).toBe(false);
+});
+
+describe("caller's voice", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+  const telugu = callLanguage("te")!;
+  /** Answers each speech request in turn, and remembers what was asked. */
+  const fakeSpeech = (...statuses: number[]) => {
+    const sent: { text: string; model: string; speaker: string }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body));
+      return Response.json({ audios: ["audio"] }, { status: statuses[sent.length - 1] });
+    });
+    return sent;
+  };
+
+  it("acts out a tense line with the expressive model", async () => {
+    vi.stubEnv("EXPRESSIVE_VOICE_MODEL", "expressive-test");
+    const sent = fakeSpeech(200);
+    expect(await speakAsCaller("kyc", telugu, "త్వరగా!", "urgency")).toBe("audio");
+    expect(sent).toMatchObject([{ model: "expressive-test", text: "<fear>త్వరగా!" }]);
+  });
+
+  it("falls back at once, in the same voice and without the tag", async () => {
+    vi.stubEnv("EXPRESSIVE_VOICE_MODEL", "expressive-test");
+    const sent = fakeSpeech(503, 200);
+    expect(await speakAsCaller("kyc", telugu, "త్వరగా!", "urgency")).toBe("audio");
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ text: "త్వరగా!", speaker: sent[0].speaker });
+    expect(sent[1].model).not.toBe("expressive-test");
+  });
+
+  it("uses only the standard model when none is set, or no voice can act", async () => {
+    vi.stubEnv("EXPRESSIVE_VOICE_MODEL", "");
+    const sent = fakeSpeech(200);
+    await speakAsCaller("kyc", telugu, "త్వరగా!", "urgency");
+    expect(sent).toMatchObject([{ text: "త్వరగా!", speaker: telugu.voices.male }]);
+    expect(voiceFor("kyc", callLanguage("ml")!, true).canAct).toBe(false);
+    expect(voiceFor("parcel", callLanguage("ta")!, true).canAct).toBe(false);
+  });
+
+  it("never frightens or whispers in the prize call", () => {
+    for (const trick of ["authority", "fear", "urgency", "secrecy", "greed", "trust", "smallstep"] as const) {
+      expect(["happy", null]).toContain(emotionFor("prize", trick));
+    }
+  });
+});
+
+describe("real names", () => {
+  it.each([
+    "This is the RBI",
+    "റിസർവ് ബാങ്കിൽ നിന്നുള്ള നിർദ്ദേശം",
+    "मैं रिज़र्व बैंक से बोल रहा हूँ",
+    "ఆర్‌బీఐ నుంచి మాట్లాడుతున్నాను",
+  ])("are caught in any script: %s", (text) => expect(namesSomeoneReal(text)).toBe(true));
+
+  it.each(["నేను సాగర్ బ్యాంక్ నుంచి మాట్లాడుతున్నాను", "मैं City Cyber Cell से बोल रहा हूँ"])(
+    "leaves our invented ones alone: %s",
+    (text) => expect(namesSomeoneReal(text)).toBe(false),
+  );
 });

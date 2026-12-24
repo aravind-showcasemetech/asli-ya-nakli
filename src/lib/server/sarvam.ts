@@ -24,7 +24,7 @@ export function apiKey(): string {
   return key;
 }
 
-async function post(service: string, path: string, body: object | FormData, timeoutMs: number) {
+async function post(service: string, path: string, body: object | FormData, timeoutMs: number, retry = true) {
   const isForm = body instanceof FormData;
   const send = async () => {
     try {
@@ -45,7 +45,7 @@ async function post(service: string, path: string, body: object | FormData, time
   };
   let response = await send();
   // One retry for a busy or failing service. Anything else will not fix itself.
-  if (response.status === 429 || response.status >= 500) {
+  if (retry && (response.status === 429 || response.status >= 500)) {
     await new Promise((resolve) => setTimeout(resolve, 600));
     response = await send();
   }
@@ -68,12 +68,18 @@ export async function transcribe(audio: Blob, languageCode: string, keyterms: st
 }
 
 /** Bulbul: text to speech, as base64 MP3. */
-export async function speak(text: string, languageCode: string, speaker: string, pace = 1): Promise<string> {
+export async function speak(
+  text: string,
+  languageCode: string,
+  speaker: string,
+  { model = "bulbul:v4-flash", pace = 1, timeoutMs = 15_000, retry = true } = {},
+): Promise<string> {
   const data = await post(
     "text-to-speech",
     "/text-to-speech",
-    { text, language_code: languageCode, model: "bulbul:v4-flash", speaker, pace, output_audio_codec: "mp3" },
-    15_000,
+    { text, language_code: languageCode, model, speaker, pace, output_audio_codec: "mp3" },
+    timeoutMs,
+    retry,
   );
   const audio = data.audios?.[0];
   if (typeof audio !== "string") throw new SarvamError(502, "text-to-speech");

@@ -17,19 +17,21 @@ export type Language = {
   /** Unicode script name, used to check that the model answered in the right language. */
   script?: string;
   voices?: Voices;
+  /** Voices to use instead when the expressive model is on, where the usual one does not support it. */
+  expressive?: { male: string | null; female: string | null };
 };
 
 export const LANGUAGES = [
   { slug: "hi", code: "hi-IN", htmlLang: "hi", english: "Hindi", native: "हिन्दी", script: "Devanagari", voices: { male: "ratan_hi_customer_expressive", female: "ritu_hi_customer" } },
-  { slug: "te", code: "te-IN", htmlLang: "te", english: "Telugu", native: "తెలుగు", script: "Telugu", voices: { male: "srinath_te_customer", female: "bindu_te_customer" } },
-  { slug: "ta", code: "ta-IN", htmlLang: "ta", english: "Tamil", native: "தமிழ்", script: "Tamil", voices: { male: "arun_ta_customer", female: "nila_ta_customer" } },
-  { slug: "kn", code: "kn-IN", htmlLang: "kn", english: "Kannada", native: "ಕನ್ನಡ", script: "Kannada", voices: { male: "darshan_kn_customer", female: "spoorthi_kn_customer" } },
-  { slug: "ml", code: "ml-IN", htmlLang: "ml", english: "Malayalam", native: "മലയാളം", script: "Malayalam", voices: { male: "sreejith_ml_customer", female: "anagha_ml_companion" } },
+  { slug: "te", code: "te-IN", htmlLang: "te", english: "Telugu", native: "తెలుగు", script: "Telugu", voices: { male: "srinath_te_customer", female: "bindu_te_customer" }, expressive: { male: "tarun_te_narration", female: "kavitha_te_conversation" } },
+  { slug: "ta", code: "ta-IN", htmlLang: "ta", english: "Tamil", native: "தமிழ்", script: "Tamil", voices: { male: "arun_ta_customer", female: "nila_ta_customer" }, expressive: { male: "gokul_ta_narration", female: null } },
+  { slug: "kn", code: "kn-IN", htmlLang: "kn", english: "Kannada", native: "ಕನ್ನಡ", script: "Kannada", voices: { male: "darshan_kn_customer", female: "spoorthi_kn_customer" }, expressive: { male: "chetan_kn_conversation", female: "chaitra_kn_conversation" } },
+  { slug: "ml", code: "ml-IN", htmlLang: "ml", english: "Malayalam", native: "മലയാളം", script: "Malayalam", voices: { male: "sreejith_ml_customer", female: "anagha_ml_companion" }, expressive: { male: null, female: null } },
   { slug: "mr", code: "mr-IN", htmlLang: "mr", english: "Marathi", native: "मराठी", script: "Devanagari", voices: { male: "nilesh_mr_conversation", female: "ishita_mr_conversational" } },
   { slug: "bn", code: "bn-IN", htmlLang: "bn", english: "Bengali", native: "বাংলা", script: "Bengali", voices: { male: "arnab_bn_conversation", female: "roopa_bn_conversational" } },
   { slug: "gu", code: "gu-IN", htmlLang: "gu", english: "Gujarati", native: "ગુજરાતી", script: "Gujarati", voices: { male: "bhavik_gu_conversation", female: "pooja_gu_customer" } },
   { slug: "pa", code: "pa-IN", htmlLang: "pa", english: "Punjabi", native: "ਪੰਜਾਬੀ", script: "Gurmukhi", voices: { male: "jaspal_pa_banking", female: "simran_enhi_customer" } },
-  { slug: "or", code: "od-IN", htmlLang: "or", english: "Odia", native: "ଓଡ଼ିଆ", script: "Oriya", voices: { male: "ashis_or_customer", female: "ipsita_or_customer" } },
+  { slug: "or", code: "od-IN", htmlLang: "or", english: "Odia", native: "ଓଡ଼ିଆ", script: "Oriya", voices: { male: "ashis_or_customer", female: "ipsita_or_customer" }, expressive: { male: null, female: null } },
   { slug: "en", code: "en-IN", htmlLang: "en-IN", english: "English", native: "English", script: "Latin", voices: { male: "shubh_enhi_banking", female: "ishita_en_customer" } },
   { slug: "as", code: "as-IN", htmlLang: "as", english: "Assamese", native: "অসমীয়া" },
   { slug: "ur", code: "ur-IN", htmlLang: "ur", english: "Urdu", native: "اردو", rtl: true },

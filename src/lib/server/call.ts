@@ -1,21 +1,18 @@
 import "server-only";
 import type { CallLanguage } from "../languages";
 import { redactNumbers } from "../redact";
-import { SCENARIO } from "../scenarios";
 import type { CallReply, Session } from "../types";
 import { isOverTime, nextLine } from "./caller";
 import { judge } from "./referee";
-import { speak } from "./sarvam";
 import { seal } from "./session";
+import { speakAsCaller } from "./voice";
 
 const secondsIn = (session: Session) => Math.round((Date.now() - session.startedAt) / 1000);
 
 /** The caller's next line, written and spoken, added to the session. */
 async function callerSpeaks(session: Session, language: CallLanguage) {
   const line = await nextLine(session, language);
-  const speaker = language.voices[SCENARIO[session.scenario].voice];
-  // A call with captions but no voice is better than a dropped one.
-  const audio = await speak(line.say, language.code, speaker, 1.05).catch(() => null);
+  const audio = await speakAsCaller(session.scenario, language, line.say, line.trick);
   return { line, audio };
 }
 
