@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/* Paper and ink of a twenty-rupee note: greenish yellow, deep green ink, a red cancel stamp. */
+@theme {
+  --color-paper: #e6e9b6;
+  --color-paper-light: #f3f5d6;
+  --color-ink: #0e2f2b;
+  --color-ink-soft: #3c5a50;
+  --color-line: #b3bc7c;
+  --color-stamp: #bf2a1c;
+  --color-asli: #0b6b4c;
+  --color-night: #0a211f;
+  --color-night-raised: #14342f;
+
+  --font-sans:
+    "Anek Latin Variable", "Anek Devanagari Variable", "Anek Telugu Variable", "Anek Tamil Variable",
+    "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Bangla Variable", "Anek Gujarati Variable",
+    "Anek Gurmukhi Variable", "Anek Odia Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 68rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-paper-light);
+  }
+  .btn-ink:hover {
+    background: var(--color-asli);
+  }
+  .btn-line {
+    border: 1.5px solid currentColor;
+  }
+  .btn-line:hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  .stamp {
+    display: inline-block;
+    padding: 0.35rem 1.1rem 0.25rem;
+    border: 4px solid currentColor;
+    border-radius: 0.4rem;
+    outline: 1.5px solid currentColor;
+    outline-offset: 3px;
+    font-weight: 800;
+    line-height: 1.25;
+    rotate: -4deg;
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 -1rem;
+  }
+}
+.rosette-turn {
+  animation: turn 90s linear infinite;
+}
+.stamp-press {
+  animation: press 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.sms-arrive {
+  animation: arrive 0.3s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rosette-turn,
+  .stamp-press,
+  .sms-arrive {
+    animation: none;
+  }
+}
