@@ -8,7 +8,7 @@ function call(outcome: Session["outcome"], ...pairs: [Trick, Move][]): Session {
     { who: "caller", text: `line ${i}`, trick, at: i * 10 },
     { who: "player", text: `reply ${i}`, move, at: i * 10 + 5 },
   ]);
-  return { id: "x", lang: "te", scenario: "kyc", length: "full", startedAt: Date.now(), code: "123456", turns, outcome };
+  return { id: "x", lang: "te", scenario: "kyc", mystery: false, genuine: false, length: "full", startedAt: Date.now(), code: "123456", turns, outcome };
 }
 
 describe("redactNumbers", () => {
@@ -40,6 +40,22 @@ describe("scoreCall", () => {
 
   it("never drops below 5", () => {
     expect(scoreCall(call("fell", ...Array<[Trick, Move]>(9).fill(["fear", "sharing"])))).toBe(5);
+  });
+});
+
+describe("mystery call", () => {
+  const honest = { ...call("survived", ["trust", "believing"]), mystery: true, genuine: true };
+
+  it("never finds a trick or a slip in an honest call", () => {
+    expect(findWeakSpot(honest)).toBeNull();
+    expect(pickMoments(honest)).toEqual([]);
+  });
+
+  it("rewards the right answer, and is kinder about doubting than about believing a scammer", () => {
+    const scam = call("hungup", ["fear", "asking"]);
+    expect(scoreCall(honest, "real")).toBe(100);
+    expect(scoreCall(scam, "fake")).toBe(scoreCall(scam));
+    expect(scoreCall(honest, "fake")).toBeGreaterThan(scoreCall(scam, "real"));
   });
 });
 

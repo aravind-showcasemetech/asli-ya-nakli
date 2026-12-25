@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
-import type { Report as ReportData } from "@/lib/types";
+import { VERDICTS, type CallReply, type Report as ReportData, type Verdict } from "@/lib/types";
 import { Rosette } from "../Rosette";
 import { CallFailed, getReport, rewindCall, sendReply, startCall, type CallError, type Opened } from "./api";
 import { CallAudio } from "./audio";
 import { Report } from "./Report";
 import type { Caller } from "./Studio";
 
-type Phase = "ready" | "ringing" | "connecting" | "speaking" | "listening" | "typing" | "thinking" | "reporting" | "report" | "failed";
+type Phase = "ready" | "ringing" | "connecting" | "speaking" | "listening" | "typing" | "thinking" | "deciding" | "reporting" | "report" | "failed";
 
 type Props = {
   lang: string;
@@ -27,7 +27,9 @@ type Said = { who: "caller" | "player"; text: string };
 /** Two silent turns in a row and we stop waiting for a voice and offer typing. */
 const MAX_SILENCES = 2;
 
-export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) {
+export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }: Props) {
+  /** In a mystery call, who is calling is only known once the call connects. */
+  const [caller, setCaller] = useState<{ name: string; org: string }>(chosen);
   const [phase, setPhase] = useState<Phase>("ready");
   const [said, setSaid] = useState<Said[]>([]);
   const [code, setCode] = useState("");
@@ -43,10 +45,13 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
   const token = useRef("");
   const silences = useRef(0);
   const typing = useRef(false);
+  /** Still to be asked: was that call real or fake? */
+  const undecided = useRef(false);
   /** Changes whenever a call starts or ends, so work from an older call is ignored. */
   const callId = useRef(0);
   const meter = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const question = useRef<HTMLHeadingElement>(null);
 
   useEffect(
     () => () => {
@@ -62,6 +67,10 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [said, phase]);
+
+  useEffect(() => {
+    if (phase === "deciding") question.current?.focus();
+  }, [phase]);
 
   const add = (who: Said["who"], text: string) => setSaid((before) => [...before, { who, text }]);
 
@@ -81,7 +90,9 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
     audio.current.startRinging();
     setError(null);
     // The first line is written while the phone rings, so answering feels instant.
-    opening.current = startCall(lang, caller.id, length);
+    opening.current = startCall(lang, chosen.id, length);
+    undecided.current = chosen.id === "mystery";
+    setCaller(chosen);
     opening.current.catch(() => undefined);
     setPhase("ringing");
   }
@@ -103,19 +114,22 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
       setByText(!microphone);
       token.current = first.token;
       setCode(first.code);
+      setCaller(first.caller);
       await callerTurn(id, first);
     } catch (reason) {
       if (id === callId.current) failWith(reason);
     }
   }
 
-  async function callerTurn(id: number, reply: { line: string; audio: string | null; asking: boolean }) {
+  async function callerTurn(id: number, reply: CallReply) {
     add("caller", reply.line);
-    if (reply.asking && caller.wantsCode) setShowCode(true);
+    if (reply.showCode) setShowCode(true);
     setPhase("speaking");
     if (reply.audio) await audio.current?.play(reply.audio);
     if (id !== callId.current) return;
-    await playerTurn(id);
+    // An honest caller says goodbye and ends the call.
+    if (reply.outcome) await finish();
+    else await playerTurn(id);
   }
 
   async function playerTurn(id: number) {
@@ -141,21 +155,27 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
       if (id !== callId.current) return;
       token.current = next.token;
       if (next.heard) add("player", next.heard);
-      if (next.outcome) await finish();
+      if (next.outcome === "fell") undecided.current = false;
+      if (next.outcome && !next.line) await finish();
       else await callerTurn(id, next);
     } catch (reason) {
       if (id === callId.current) failWith(reason);
     }
   }
 
-  async function finish() {
+  async function finish(verdict?: Verdict) {
     const id = ++callId.current;
     audio.current?.close();
     audio.current = null;
+    if (undecided.current && !verdict) {
+      setPhase("deciding");
+      return;
+    }
     setPhase("reporting");
     try {
-      const result = await getReport(token.current);
+      const result = await getReport(token.current, verdict);
       if (id !== callId.current) return;
+      undecided.current = false;
       token.current = result.token;
       setReport(result.report);
       setPhase("report");
@@ -176,6 +196,7 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
     audio.current = null;
     setSaid([]);
     setReport(null);
+    setCaller(chosen);
     setPhase("ready");
   }
 
@@ -250,6 +271,7 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
           {phase === "ready" && (
             <div className="relative flex h-full flex-col overflow-y-auto">
               <div className="m-auto max-w-lg space-y-3 rounded-xl bg-night-raised px-5 py-5">
+                {chosen.id === "mystery" && <p className="text-xl font-semibold">{t.mysteryIntro}</p>}
                 <p>{t.beforeYouAnswer}</p>
                 <p className="font-semibold">{t.neverReal}</p>
                 <p className="text-base text-line">{t.privacy}</p>
@@ -263,7 +285,7 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
               </p>
             </div>
           )}
-          {(live || phase === "reporting") && (
+          {(live || phase === "deciding" || phase === "reporting") && (
             <div ref={log} role="log" aria-label={t.conversation} tabIndex={0} className="relative h-full overflow-y-auto">
               <ol className="flex min-h-full flex-col justify-end gap-3">
                 {said.map((entry, i) => (
@@ -328,6 +350,26 @@ export function CallScreen({ lang, t, length, caller, onBusy, onLeave }: Props) 
             >
               {t.answer}
             </button>
+          </div>
+        )}
+
+        {phase === "deciding" && (
+          <div role="group" aria-labelledby="verdict">
+            <h3 id="verdict" ref={question} tabIndex={-1} className="text-center text-2xl focus:outline-none">
+              {t.verdictTitle}
+            </h3>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {VERDICTS.map((verdict) => (
+                <button
+                  key={verdict}
+                  type="button"
+                  onClick={() => void finish(verdict)}
+                  className={`btn text-xl text-paper-light ${verdict === "real" ? "bg-asli" : "bg-stamp"}`}
+                >
+                  {verdict === "real" ? t.verdictReal : t.verdictFake}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

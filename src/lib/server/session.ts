@@ -1,12 +1,13 @@
 import "server-only";
-import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { MOVES, SCENARIOS, TRICKS, type CallLength, type ScenarioId, type Session } from "../types";
+import { MOVES, SCENARIOS, TRICKS, TWO_SIDED, type CallLength, type Choice, type Session } from "../types";
 import { apiKey } from "./sarvam";
 
 /**
- * The whole call lives in a signed token the browser holds and sends back, so nothing is stored on
- * a server. The signature stops anyone editing the conversation or using the API as a free chatbot.
+ * The whole call lives in an encrypted token the browser holds and sends back, so nothing is stored
+ * on a server. Nobody can edit the conversation, use the API as a free chatbot, or peek at whether a
+ * mystery call is a scam.
  */
 const MAX_AGE_MS = 60 * 60 * 1000;
 
@@ -14,6 +15,8 @@ const sessionSchema = z.object({
   id: z.string(),
   lang: z.string(),
   scenario: z.enum(SCENARIOS),
+  mystery: z.boolean(),
+  genuine: z.boolean(),
   length: z.enum(["quick", "full", "moment"]),
   startedAt: z.number(),
   code: z.string(),
@@ -27,16 +30,20 @@ const sessionSchema = z.object({
 });
 
 /** Separate keys per purpose, all derived from the one secret the app already needs. */
+const keyFor = (purpose: string) => createHmac("sha256", apiKey()).update(`asli-ya-nakli:${purpose}`).digest();
+
 export function keyedHash(purpose: string, value: string): Buffer {
-  const key = createHmac("sha256", apiKey()).update(`asli-ya-nakli:${purpose}`).digest();
-  return createHmac("sha256", key).update(value).digest();
+  return createHmac("sha256", keyFor(purpose)).update(value).digest();
 }
 
-export function newSession(lang: string, scenario: ScenarioId, length: CallLength): Session {
+export function newSession(lang: string, choice: Choice, length: CallLength): Session {
+  const mystery = choice === "mystery";
   return {
     id: randomUUID(),
     lang,
-    scenario,
+    scenario: mystery ? TWO_SIDED[randomInt(TWO_SIDED.length)] : choice,
+    mystery,
+    genuine: mystery && randomInt(2) === 0,
     length,
     startedAt: Date.now(),
     code: String(randomInt(100_000, 1_000_000)),
@@ -45,20 +52,27 @@ export function newSession(lang: string, scenario: ScenarioId, length: CallLengt
   };
 }
 
+const CIPHER = "aes-256-gcm";
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
+
 export function seal(session: Session): string {
-  const payload = Buffer.from(JSON.stringify(session)).toString("base64url");
-  return `${payload}.${keyedHash("session", payload).toString("base64url")}`;
+  const iv = randomBytes(IV_BYTES);
+  const cipher = createCipheriv(CIPHER, keyFor("session"), iv, { authTagLength: TAG_BYTES });
+  const hidden = Buffer.concat([cipher.update(JSON.stringify(session), "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), hidden]).toString("base64url");
 }
 
 export function open(token: unknown): Session | null {
-  if (typeof token !== "string" || token.length > 60_000) return null;
-  const [payload, signature, extra] = token.split(".");
-  if (!payload || !signature || extra !== undefined) return null;
-  const expected = keyedHash("session", payload);
-  const given = Buffer.from(signature, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (typeof token !== "string" || token.length > 80_000) return null;
+  const bytes = Buffer.from(token, "base64url");
+  if (bytes.length <= IV_BYTES + TAG_BYTES) return null;
+  const key = keyFor("session");
   try {
-    const session = sessionSchema.parse(JSON.parse(Buffer.from(payload, "base64url").toString()));
+    const decipher = createDecipheriv(CIPHER, key, bytes.subarray(0, IV_BYTES), { authTagLength: TAG_BYTES });
+    decipher.setAuthTag(bytes.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
+    const text = Buffer.concat([decipher.update(bytes.subarray(IV_BYTES + TAG_BYTES)), decipher.final()]).toString("utf8");
+    const session = sessionSchema.parse(JSON.parse(text));
     return Date.now() - session.startedAt > MAX_AGE_MS ? null : session;
   } catch {
     return null;

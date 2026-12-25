@@ -12,11 +12,19 @@ const RESULT = {
   survived: "resultSurvived",
 } as const;
 
+/** After a mystery call, the first thing to say is whether they judged it right. */
+function resultKey({ outcome, genuine, verdict }: ReportData) {
+  if (outcome === "fell" || !verdict) return RESULT[outcome];
+  if (genuine) return verdict === "real" ? "resultRightReal" : "resultWrongReal";
+  return verdict === "fake" ? "resultRightFake" : "resultWrongFake";
+}
+
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 type Props = { t: Dictionary; lang: string; report: ReportData; onReplay: (turn: number) => void; onAnother: () => void };
 
 export function Report({ t, lang, report, onReplay, onAnother }: Props) {
+  const missed = report.outcome === "fell" || (!report.genuine && report.verdict === "real");
   const [copied, setCopied] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -53,9 +61,9 @@ export function Report({ t, lang, report, onReplay, onAnother }: Props) {
       <h1
         ref={heading}
         tabIndex={-1}
-        className={`stamp stamp-press text-4xl focus:outline-[1.5px] sm:text-5xl ${report.outcome === "fell" ? "text-stamp" : "text-asli"}`}
+        className={`stamp stamp-press text-4xl focus:outline-[1.5px] sm:text-5xl ${missed ? "text-stamp" : "text-asli"}`}
       >
-        {t[RESULT[report.outcome]]}
+        {t[resultKey(report)]}
       </h1>
 
       <p className="mt-10 max-w-prose text-xl">{report.summary}</p>
@@ -72,7 +80,12 @@ export function Report({ t, lang, report, onReplay, onAnother }: Props) {
           <span className="text-xl"> / 100</span>
         </p>
         <div className="px-6 py-5">
-          {report.weakSpot ? (
+          {report.genuine || (missed && !report.weakSpot) ? (
+            <>
+              <h2 className="text-2xl">{t.tellTitle}</h2>
+              <p className="mt-2">{t.tellBody}</p>
+            </>
+          ) : report.weakSpot ? (
             <>
               <h2 className="text-base font-normal">{t.weakSpot}</h2>
               <p className="text-3xl leading-tight font-bold">{t[`trick_${report.weakSpot}_name`]}</p>

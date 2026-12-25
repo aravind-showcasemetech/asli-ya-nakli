@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { callLanguage } from "@/lib/languages";
-import { rewind } from "@/lib/server/call";
+import { callerOf } from "@/lib/scenarios";
+import { rewind, showsCode } from "@/lib/server/call";
 import { fail, guarded } from "@/lib/server/http";
 import { allow } from "@/lib/server/limits";
 import { open, seal } from "@/lib/server/session";
@@ -28,8 +29,9 @@ export async function POST(request: Request) {
       line: line.text,
       audio,
       outcome: null,
-      asking: true,
+      showCode: showsCode(again, "ask"),
       code: again.code,
+      caller: callerOf(again),
     });
   });
 }

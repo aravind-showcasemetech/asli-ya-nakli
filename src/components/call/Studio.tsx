@@ -3,24 +3,24 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Dictionary } from "@/i18n";
-import type { ScenarioId } from "@/lib/types";
+import type { Choice } from "@/lib/types";
 import { Wordmark } from "../Wordmark";
 import { CallScreen } from "./CallScreen";
 
-export type Caller = { id: ScenarioId; name: string; org: string; wantsCode: boolean };
+export type Caller = { id: Choice; name: string; org: string };
 
 type Props = {
   lang: string;
   t: Dictionary;
   callers: Caller[];
-  picked: ScenarioId | null;
+  picked: Choice | null;
   startLength: "quick" | "full";
   languageMenu: React.ReactNode;
 };
 
 /** Callers on the left, the phone on the right. On a small screen, one at a time. */
 export function Studio({ lang, t, callers, picked, startLength, languageMenu }: Props) {
-  const [chosen, setChosen] = useState<ScenarioId>(picked ?? callers[0].id);
+  const [chosen, setChosen] = useState<Choice>(picked ?? callers[0].id);
   const [length, setLength] = useState(startLength);
   /** Only matters on a small screen. */
   const [onPhone, setOnPhone] = useState(picked !== null);

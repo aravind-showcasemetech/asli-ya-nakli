@@ -1,4 +1,4 @@
-import type { ScenarioId } from "./types";
+import type { ScenarioId, TwoSidedId } from "./types";
 
 /**
  * Briefs for the caller. Every person and organisation here is invented; keep it that way.
@@ -65,3 +65,16 @@ export const SCENARIO: Record<ScenarioId, Scenario> = {
     gentle: true,
   },
 };
+
+/** The honest version of a call, from the same invented person. It never needs anything from the player. */
+export const GENUINE_STORY: Record<TwoSidedId, string> = {
+  kyc: "The player's KYC is due for renewal in three months. They can bring their documents to any branch, on any working day before then. Nothing needs to be done on this call.",
+  parcel: "A parcel for the player, already paid for, will be delivered tomorrow between four and six in the evening. If nobody is home, the driver will simply try again the next day.",
+  job: "The player applied for an office assistant job and is invited to an interview next Tuesday at eleven in the morning, at the office. They can pick another day if that does not suit them.",
+};
+
+/** Who the caller says they are, for the screen. */
+export const callerOf = ({ scenario }: { scenario: ScenarioId }) => ({
+  name: SCENARIO[scenario].callerName,
+  org: SCENARIO[scenario].org,
+});

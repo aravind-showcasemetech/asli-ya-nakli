@@ -67,7 +67,19 @@ export function Landing({ lang, t }: { lang: string; t: Dictionary }) {
 
       <section className="bg-paper-light">
         <div className="shell py-16 lg:py-24">
-          <h2 className="text-3xl sm:text-4xl">{t.callsTitle}</h2>
+          <Link
+            href={`${studio}?call=mystery`}
+            prefetch={false}
+            className="grid items-center gap-x-10 gap-y-6 rounded-2xl bg-ink p-7 text-paper-light max-sm:grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-10"
+          >
+            <span>
+              <span className="block text-line">{t.scenario_mystery_from}</span>
+              <span className="mt-1 block text-3xl leading-tight font-bold sm:text-4xl">{t.scenario_mystery_title}</span>
+              <span className="mt-3 block max-w-prose">{t.mysteryIntro}</span>
+            </span>
+            <span className="btn bg-paper text-xl text-ink max-sm:w-fit">{t.answer}</span>
+          </Link>
+          <h2 className="mt-16 text-3xl sm:text-4xl">{t.callsTitle}</h2>
           <ul className="mt-6 divide-y divide-line">
             {SCENARIOS.map((id) => (
               <li key={id}>

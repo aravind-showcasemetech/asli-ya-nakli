@@ -1,4 +1,4 @@
-import type { CallReply, Report } from "@/lib/types";
+import type { CallReply, Report, Verdict } from "@/lib/types";
 
 export type CallError = "busy" | "limit" | "expired" | "general";
 
@@ -27,14 +27,15 @@ async function send<T>(path: string, body: object | FormData): Promise<T> {
   return response.json();
 }
 
-export type Opened = CallReply & { code: string };
+export type Opened = CallReply & { code: string; caller: { name: string; org: string } };
 
 export const startCall = (lang: string, scenario: string, length: string) =>
   send<Opened>("start", { lang, scenario, length });
 
 export const rewindCall = (token: string, turn: number) => send<Opened>("rewind", { token, turn });
 
-export const getReport = (token: string) => send<{ report: Report; token: string }>("debrief", { token });
+export const getReport = (token: string, verdict?: Verdict) =>
+  send<{ report: Report; token: string }>("debrief", { token, verdict });
 
 export function sendReply(token: string, reply: Blob | string | null) {
   const form = new FormData();

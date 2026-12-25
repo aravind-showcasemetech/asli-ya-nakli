@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDictionary } from "@/i18n";
 import { callLanguage } from "@/lib/languages";
 import { emotionFor, speakAsCaller, voiceFor } from "@/lib/server/voice";
-import { isOverTime, namesSomeoneReal, repeatsItself, stageOf } from "@/lib/server/caller";
-import { rewind } from "@/lib/server/call";
+import { isOverTime, isStub, namesSomeoneReal, repeatsItself, stageOf } from "@/lib/server/caller";
+import { answerPlayer, rewind, showsCode } from "@/lib/server/call";
+import { writeReport } from "@/lib/server/coach";
 import { isCrossSite } from "@/lib/server/http";
 import { rule } from "@/lib/server/referee";
 import { newSession, open, seal } from "@/lib/server/session";
@@ -13,15 +15,82 @@ describe("session token", () => {
     expect(open(seal(session))).toEqual(session);
   });
 
-  it("is refused when edited, unsigned, old or nonsense", () => {
+  it("cannot be read, edited, reused when old, or made up", () => {
     const session = newSession("te", "kyc", "full");
-    const [, signature] = seal(session).split(".");
-    const edited = Buffer.from(JSON.stringify({ ...session, outcome: "spotted" })).toString("base64url");
-    expect(open(`${edited}.${signature}`)).toBeNull();
-    expect(open(edited)).toBeNull();
+    const bytes = Buffer.from(seal(session), "base64url");
+    expect(bytes.toString("latin1")).not.toContain("genuine");
+    bytes[bytes.length - 5] ^= 1;
+    expect(open(bytes.toString("base64url"))).toBeNull();
+    expect(open(Buffer.from(JSON.stringify(session)).toString("base64url"))).toBeNull();
     expect(open(seal({ ...session, startedAt: Date.now() - 2 * 60 * 60 * 1000 }))).toBeNull();
     expect(open(null)).toBeNull();
     expect(open("a.b.c")).toBeNull();
+  });
+});
+
+describe("mystery call", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is sometimes honest and sometimes not, always from someone who could be either", () => {
+    const calls = Array.from({ length: 200 }, () => newSession("te", "mystery", "quick"));
+    expect(new Set(calls.map((c) => c.genuine)).size).toBe(2);
+    expect([...new Set(calls.map((c) => c.scenario))].sort()).toEqual(["job", "kyc", "parcel"]);
+    expect(newSession("te", "kyc", "quick")).toMatchObject({ mystery: false, genuine: false });
+  });
+
+  it("never sends the pretend code in an honest call", () => {
+    const session = newSession("te", "kyc", "quick");
+    expect(showsCode(session, "ask")).toBe(true);
+    expect(showsCode(session, "pressure")).toBe(false);
+    expect(showsCode({ ...session, genuine: true }, "ask")).toBe(false);
+  });
+
+  it("ends with the honest caller's goodbye, whatever the player said", async () => {
+    const session = { ...newSession("en", "kyc", "quick"), mystery: true, genuine: true };
+    session.startedAt -= 40_000;
+    session.turns = [{ who: "caller", text: "Your KYC is due in three months.", trick: "trust", at: 0 }];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("systemone")) return Response.json({ answers: { gave: { noul: 0.9 }, caught: { noul: 0 } } });
+      if (url.includes("chat")) return Response.json({ choices: [{ message: { content: '{"say":"Thank you, goodbye."}' } }] });
+      return Response.json({ audios: ["audio"] });
+    });
+    const reply = await answerPlayer(session, callLanguage("en")!, "Okay, I will come.");
+    expect(reply).toMatchObject({ line: "Thank you, goodbye.", outcome: "survived", showCode: false });
+  });
+});
+
+describe("report", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const replyWith = (reply: object) =>
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url.includes("chat") ? { choices: [{ message: { content: JSON.stringify(reply) } }] } : { audios: ["audio"] }),
+    );
+  const hungUp = { ...newSession("en", "kyc", "quick"), outcome: "hungup" as const };
+
+  it("survives moments the model made up", async () => {
+    replyWith({ summary: "You ended the call in time.", moments: [{ why: "...", say: "" }] });
+    expect(await writeReport(hungUp, callLanguage("en")!)).toMatchObject({ summary: "You ended the call in time.", moments: [] });
+  });
+
+  it("falls back to the written lessons when the model answers in the wrong language", async () => {
+    replyWith({ summary: "You ended the call in time.", moments: [{ why: "It was a clever trick.", say: "I will call them myself." }] });
+    const session = { ...hungUp, lang: "te" };
+    session.turns = [
+      { who: "caller", text: "one", trick: "fear", at: 0 },
+      { who: "player", text: "no", move: "refusing", at: 5 },
+    ];
+    const report = await writeReport(session, callLanguage("te")!);
+    const te = await getDictionary("te");
+    expect(report.summary).toBe(te.goldenBody);
+    expect(report.moments).toMatchObject([{ say: te.trick_fear_reply }]);
+  });
+
+  it("needs no model after an honest call", async () => {
+    replyWith({});
+    const honest = { ...hungUp, mystery: true, genuine: true };
+    const [trusted, doubted] = await Promise.all((["real", "fake"] as const).map((v) => writeReport(honest, callLanguage("te")!, v)));
+    expect(trusted).toMatchObject({ genuine: true, score: 100, weakSpot: null });
+    expect(doubted.summary).not.toBe(trusted.summary);
   });
 });
 
@@ -153,6 +222,11 @@ describe("real names", () => {
     "leaves our invented ones alone: %s",
     (text) => expect(namesSomeoneReal(text)).toBe(false),
   );
+});
+
+it("does not take one stray word for an introduction", () => {
+  expect(isStub("సాధారణ")).toBe(true);
+  expect(isStub("నమస్కారం అండి, నేను TezParcel నుంచి ప్రియని.")).toBe(false);
 });
 
 describe("repeated lines", () => {

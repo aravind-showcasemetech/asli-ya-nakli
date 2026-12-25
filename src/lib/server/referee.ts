@@ -62,13 +62,18 @@ export async function judge(session: Session, reply: string, mentionedNumber: bo
   if (!reply) return { move: "neutral", outcome: null };
   const scenario = SCENARIO[session.scenario];
   const lastLine = session.turns.findLast((t) => t.who === "caller");
+  // An honest caller asks for nothing, so there is nothing to fall for.
+  const situation = session.genuine
+    ? `A practice phone call. The caller says they are from ${scenario.org}. The player does not know whether to trust them.`
+    : `A scam-awareness practice call. The caller pretends to be from ${scenario.org} and wants ${scenario.ask}.`;
   const answers = await decide(
     {
-      situation: `A scam-awareness practice call. The caller pretends to be from ${scenario.org} and wants ${scenario.ask}.`,
+      situation,
       caller_last_line: lastLine?.text ?? "",
       player_last_reply: reply,
     },
     QUESTIONS,
   );
-  return rule(answers, mentionedNumber);
+  const ruling = rule(answers, mentionedNumber);
+  return session.genuine && ruling.outcome === "fell" ? { move: "neutral", outcome: null } : ruling;
 }
