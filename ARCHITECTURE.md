@@ -9,7 +9,7 @@ flowchart LR
   subgraph Browser
     UI[Call screen]
     Mic[Microphone and<br/>end-of-speech detection]
-    Token[(Signed call token)]
+    Token[(Encrypted call token)]
   end
   subgraph Vercel["Next.js on Vercel, Mumbai"]
     Pages[Pre-rendered pages<br/>in 11 languages]
@@ -41,7 +41,7 @@ sequenceDiagram
   participant J as Prism (referee)
   participant C as 105B Chat (caller)
   participant B as Bulbul
-  P->>A: recording + signed token
+  P->>A: recording + encrypted token
   A->>S: speech to text, language fixed
   S-->>A: words
   Note over A: remove long numbers
@@ -73,16 +73,25 @@ At first one model both played the caller and judged the player. It labelled "Wh
 
 The score, the weak spot and the moments to review are worked out in plain, tested code ([`score.ts`](src/lib/score.ts)). The model only puts them into the player's language, so the same call always gets the same score.
 
-### The call lives in a signed token
+### The call lives in an encrypted token
 
-The conversation is held by the browser in a token signed with HMAC-SHA256 and sent back on each turn. That means:
+The conversation is held by the browser in a token encrypted with AES-256-GCM and sent back on each turn. That means:
 
 - no database, and nothing about a player to leak or delete;
 - any server can handle any turn;
-- nobody can edit the conversation, or use the routes as a free chatbot;
+- nobody can edit the conversation, use the routes as a free chatbot, or read whether a mystery call is a scam;
 - "try this moment again" is simply the same token cut back to an earlier line.
 
-The token is readable by the player who holds it. It contains only their own practice call. It expires after an hour. An old token can be sent again, so rate limits, not the token, are what cap usage.
+The token expires after an hour. An old token can be sent again, so rate limits, not the token, are what cap usage.
+
+### Mystery calls: sometimes the caller is honest
+
+Someone who knows a call is a scam is not really tested. In a mystery call the server picks, at random, one of three callers and whether they are honest. Both versions have the same name and company, so the player must listen to what is asked.
+
+- The honest caller has separate instructions: never ask for a code, money or details, and never hurry anyone. The referee can never rule that a player "gave in" to one.
+- After about half the chosen time the honest caller says goodbye, and the player answers: real or fake?
+- Doubting an honest caller scores 70. Believing a scammer to the end scores 45 at most.
+- What the player reads after an honest call is fixed, translated text, because nothing about it varies.
 
 ### Short recordings, not a live stream
 
@@ -96,8 +105,9 @@ Each reply is one recording of at most 28 seconds, inside Sarvam's 30 second lim
 | Written in the right script | A report for Odia once came back in English |
 | Contains no real company or authority name | Practice must not accuse anyone real |
 | The report has real sentences | One came back as "..." |
+| The first line is a full sentence | One call opened with a single stray word |
 
-A failed check means another try, up to three. If speech fails, the call continues with captions.
+A failed check means another try, up to three. If the report still fails, the player gets the written lesson for each trick instead. If speech fails, the call continues with captions.
 
 ## How a call builds up
 

@@ -30,6 +30,8 @@ You cannot learn that from reading. You have to feel it once, somewhere safe.
 4. **You see what happened.** The trick that worked on you, the exact words you said at that moment, and what to say next time.
 5. **You try that moment again.** The call goes back to that line, so you can practise the better answer aloud.
 
+**Mystery calls.** If you know a call is a scam, spotting it is easy. So in a mystery call the same caller may be honest or a scammer, and you decide at the end: real or fake? The name gives nothing away. Only what they ask for does. Doubting an honest caller costs little, because checking first is always safe.
+
 It is made for anyone from 10 to 70: large buttons, a caller you can hear, and typing if you prefer it.
 
 ## Languages
