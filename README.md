@@ -6,11 +6,11 @@
 
 Built for the Sarvam Year-End Hackathon, December 2026 · Track: Learn a New Skill
 
-### [▶ Try it live](https://asli-ya-nakli.vercel.app)
+### [▶ Try it live](https://asli-ya-nakli.vercel.app) · [Watch the 95-second demo](https://asli-ya-nakli.vercel.app/demo.mp4)
 
 [Architecture](ARCHITECTURE.md) · [Build plan](docs/PLAN.md)
 
-<img src="docs/images/screens.png" alt="The landing page, a police call in progress in the Studio, and the report afterwards" width="100%">
+<img src="docs/images/screens.png" alt="The landing page, a bank call in Hindi, and the report afterwards" width="100%">
 
 </div>
 
@@ -32,7 +32,7 @@ You cannot learn that from reading. You have to feel it once, somewhere safe.
 
 **Mystery calls.** If you know a call is a scam, spotting it is easy. So in a mystery call the same caller may be honest or a scammer, and you decide at the end: real or fake? The name gives nothing away. Only what they ask for does. Doubting an honest caller costs little, because checking first is always safe.
 
-It is made for anyone from 10 to 70: large buttons, a caller you can hear, and typing if you prefer it.
+It is made for anyone from 10 to 70: large buttons, a caller you can hear, typing if you prefer it, and a light and a dark theme.
 
 ## Languages
 

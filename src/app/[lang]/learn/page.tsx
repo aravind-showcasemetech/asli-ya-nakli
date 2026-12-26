@@ -15,9 +15,9 @@ export default async function Learn({ params }: PageProps<"/[lang]/learn">) {
   return (
     <Frame lang={lang} t={t} path="/learn">
       <div className="shell pt-6 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl font-extrabold sm:text-5xl">{t.learnTitle}</h1>
-        <p className="mt-5 max-w-prose text-xl">{t.learnIntro}</p>
-        <section className="mt-10 rounded-xl bg-ink px-6 py-7 text-paper-light">
+        <h1 className="max-w-3xl text-4xl sm:text-5xl">{t.learnTitle}</h1>
+        <p className="mt-5 max-w-prose text-xl text-muted">{t.learnIntro}</p>
+        <section className="mt-10 rounded-lg bg-surface px-6 py-7">
           <h2 className="text-2xl">{t.goldenTitle}</h2>
           <p className="mt-2 text-xl">{t.goldenBody}</p>
         </section>
@@ -30,18 +30,18 @@ export default async function Learn({ params }: PageProps<"/[lang]/learn">) {
               </div>
               <dl className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <dt className="text-base text-ink-soft">{t.itSounds}</dt>
-                  <dd className="text-xl font-semibold text-stamp">{t[`trick_${trick}_line`]}</dd>
+                  <dt className="text-base text-muted">{t.itSounds}</dt>
+                  <dd className="text-xl font-semibold text-bad">{t[`trick_${trick}_line`]}</dd>
                 </div>
                 <div>
-                  <dt className="text-base text-ink-soft">{t.yourReply}</dt>
-                  <dd className="text-xl font-semibold text-asli">{t[`trick_${trick}_reply`]}</dd>
+                  <dt className="text-base text-muted">{t.yourReply}</dt>
+                  <dd className="text-xl font-semibold text-good">{t[`trick_${trick}_reply`]}</dd>
                 </div>
               </dl>
             </li>
           ))}
         </ul>
-        <Link href={`/${lang}/studio`} className="btn btn-ink mt-4">
+        <Link href={`/${lang}/studio`} className="btn btn-accent my-8">
           {t.openStudio}
         </Link>
       </div>

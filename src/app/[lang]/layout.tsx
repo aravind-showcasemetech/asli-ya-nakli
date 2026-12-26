@@ -1,17 +1,16 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import "@/components/fonts";
+import { Document } from "@/components/Document";
 import { getDictionary } from "@/i18n";
 import { CALL_LANGUAGES, callLanguage } from "@/lib/languages";
-import "../globals.css";
+
+export { viewport } from "@/components/Document";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
   return CALL_LANGUAGES.map((l) => ({ lang: l.slug }));
 }
-
-export const viewport: Viewport = { themeColor: "#e6e9b6" };
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const t = await getDictionary((await params).lang);
@@ -21,9 +20,5 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 export default async function LanguageLayout({ children, params }: LayoutProps<"/[lang]">) {
   const language = callLanguage((await params).lang);
   if (!language) notFound();
-  return (
-    <html lang={language.htmlLang}>
-      <body>{children}</body>
-    </html>
-  );
+  return <Document lang={language.htmlLang}>{children}</Document>;
 }

@@ -1,97 +1,97 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Dictionary } from "@/i18n";
-import { SCENARIOS, TRICKS } from "@/lib/types";
+import { CHOICES } from "@/lib/types";
 import { Frame } from "../Frame";
 import { LanguageLinks } from "../LanguageMenu";
-import { SampleCall } from "./SampleCall";
+import { CALL_PICTURE, familyPicture } from "../pictures";
 
 const STEPS = [1, 2, 3, 4] as const;
 const SOURCE = "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226441";
 
+/** In the order they run while the player waits for the caller to answer. */
+const MODELS = [
+  ["Saaras", "techHear"],
+  ["Prism", "techJudge"],
+  ["Sarvam 105B", "techWrite"],
+  ["Bulbul", "techSpeak"],
+] as const;
+
 export function Landing({ lang, t }: { lang: string; t: Dictionary }) {
   const studio = `/${lang}/studio`;
+  const h2 = "text-3xl sm:text-4xl";
   return (
     <Frame lang={lang} t={t}>
-      <section className="shell grid items-center gap-x-14 gap-y-16 pt-8 pb-20 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-14 lg:pb-28">
+      <section className="shell grid min-h-[calc(100svh-4.25rem)] content-center items-center gap-x-12 gap-y-9 py-8 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
-          <h1 className={`leading-[1.15] font-extrabold ${lang === "en" ? "text-5xl sm:text-6xl lg:text-7xl" : "text-4xl sm:text-5xl lg:text-6xl"}`}>{t.title}</h1>
-          <p className="mt-6 max-w-xl text-xl">{t.intro}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link href={studio} className="btn btn-ink px-7 text-xl">
+          <h1 className={lang === "en" ? "text-4xl sm:text-5xl lg:text-[3.375rem]" : "text-3xl sm:text-4xl"}>{t.title}</h1>
+          <p className="mt-5 max-w-xl text-muted">{t.intro}</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href={studio} className="btn btn-accent">
               {t.openStudio}
             </Link>
-            <a href="#how" className="flex min-h-11 items-center font-semibold underline underline-offset-4">
-              {t.navHow}
+            <a href="#demo" className="btn btn-line">
+              {t.demoTitle}
             </a>
           </div>
+          <p className="mt-4 text-base text-muted">{t.freeNote}</p>
         </div>
-        <SampleCall t={t} />
+        <Image src={familyPicture} alt="" preload sizes="(min-width: 64rem) 38rem, 100vw" className="w-full rounded-lg" />
       </section>
 
-      <section className="bg-ink text-paper-light">
-        <div className="shell grid gap-x-14 gap-y-10 py-16 max-lg:grid-cols-1 lg:grid-cols-2 lg:py-24">
-          <div>
-            <h2 className="text-3xl sm:text-4xl">{t.problemTitle}</h2>
-            <p className="mt-5 max-w-prose text-xl">{t.problemWhy}</p>
-          </div>
-          <div>
-            <p className="text-5xl leading-tight font-extrabold text-paper sm:text-6xl">{t.problemAmount}</p>
-            <p className="mt-2 text-xl">{t.problemLost}</p>
-            <p className="mt-2 text-xl">{t.problemRate}</p>
-            <a href={SOURCE} className="mt-5 inline-block py-2 text-base text-line underline underline-offset-4">
-              {t.problemSource}
-            </a>
-          </div>
+      <section className="screen bg-surface">
+        <div className="shell">
+          <p className="text-[clamp(2.75rem,11vw,9rem)] leading-tight font-semibold tracking-tight">{t.problemAmount}</p>
+          <p className="mt-2 max-w-3xl text-2xl sm:text-3xl">{t.problemLost}</p>
+          <p className="mt-10 max-w-2xl text-xl text-muted">
+            {t.problemRate} {t.problemWhy}
+          </p>
+          <a href={SOURCE} className="link mt-6 inline-block py-2 text-base text-muted">
+            {t.problemSource}
+          </a>
         </div>
       </section>
 
-      <section id="how" className="shell scroll-mt-4 py-16 lg:py-24">
-        <h2 className="max-w-2xl text-3xl sm:text-5xl">{t.howTitle}</h2>
-        <div className="mt-10 grid items-start gap-x-14 gap-y-12 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <ol className="divide-y divide-line border-y border-line">
-            {STEPS.map((n) => (
-              <li key={n} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 py-6">
-                <span aria-hidden="true" className="text-4xl leading-none font-extrabold text-stamp">
-                  {n}
-                </span>
-                <div>
-                  <h3 className="text-2xl">{t[`step${n}Title`]}</h3>
-                  <p className="mt-1 max-w-prose">{t[`step${n}Body`]}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <SampleReport t={t} />
+      <section id="demo" className="shell flex min-h-svh flex-col justify-center py-10">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+          <h2 className={h2}>{t.demoTitle}</h2>
+          <p className="text-muted">{t.demoNote}</p>
         </div>
+        <video
+          controls
+          playsInline
+          preload="none"
+          poster="/demo.jpg"
+          width={1920}
+          height={1080}
+          aria-label={t.demoTitle}
+          className="mt-6 h-auto w-full rounded-lg border border-line bg-surface lg:max-w-[max(40rem,calc((100svh-10rem)*16/9))]"
+        >
+          <source src="/demo.mp4" type="video/mp4" />
+        </video>
       </section>
 
-      <section className="bg-paper-light">
-        <div className="shell py-16 lg:py-24">
-          <Link
-            href={`${studio}?call=mystery`}
-            prefetch={false}
-            className="grid items-center gap-x-10 gap-y-6 rounded-2xl bg-ink p-7 text-paper-light max-sm:grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-10"
-          >
-            <span>
-              <span className="block text-line">{t.scenario_mystery_from}</span>
-              <span className="mt-1 block text-3xl leading-tight font-bold sm:text-4xl">{t.scenario_mystery_title}</span>
-              <span className="mt-3 block max-w-prose">{t.mysteryIntro}</span>
-            </span>
-            <span className="btn bg-paper text-xl text-ink max-sm:w-fit">{t.answer}</span>
-          </Link>
-          <h2 className="mt-16 text-3xl sm:text-4xl">{t.callsTitle}</h2>
-          <ul className="mt-6 divide-y divide-line">
-            {SCENARIOS.map((id) => (
-              <li key={id}>
+      <section className="screen bg-surface lg:h-svh lg:min-h-[44rem]">
+        <div className="shell flex min-h-0 flex-1 flex-col">
+          <h2 className={h2}>{t.callsTitle}</h2>
+          <ul className="mt-6 grid min-h-0 flex-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
+            {CHOICES.map((id) => (
+              <li key={id} className="min-h-0">
                 <Link
                   href={`${studio}?call=${id}`}
                   prefetch={false}
-                  className="group grid items-center gap-x-8 gap-y-1 py-5 sm:grid-cols-[13rem_1fr_auto]"
+                  className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-page hover:border-accent"
                 >
-                  <span className="text-ink-soft">{t[`scenario_${id}_from`]}</span>
-                  <span className="text-2xl leading-snug font-bold group-hover:text-asli">{t[`scenario_${id}_title`]}</span>
-                  <span className="btn btn-line text-base group-hover:bg-ink group-hover:text-paper-light max-sm:mt-2 max-sm:w-fit">
-                    {t.answer}
+                  <Image
+                    src={CALL_PICTURE[id]}
+                    alt=""
+                    sizes="(min-width: 64rem) 23rem, (min-width: 40rem) 50vw, 100vw"
+                    className="w-full object-cover object-[50%_12%] max-lg:aspect-[3/2] lg:h-0 lg:min-h-0 lg:flex-1"
+                  />
+                  <span className="flex flex-col px-5 pt-3 pb-4 max-lg:flex-1">
+                    <span className="text-base text-muted">{t[`scenario_${id}_from`]}</span>
+                    <span className="text-xl leading-snug font-semibold">{t[`scenario_${id}_title`]}</span>
+                    <span className="mt-auto pt-2 text-base font-semibold text-accent group-hover:underline">{t.startCall}</span>
                   </span>
                 </Link>
               </li>
@@ -100,64 +100,77 @@ export function Landing({ lang, t }: { lang: string; t: Dictionary }) {
         </div>
       </section>
 
-      <section className="shell grid gap-x-14 gap-y-8 py-16 max-lg:grid-cols-1 lg:grid-cols-2 lg:py-24">
+      <section id="how" className="shell grid min-h-svh content-center items-center gap-x-12 gap-y-10 py-16 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
-          <h2 className="text-3xl sm:text-4xl">{t.learnTitle}</h2>
-          <p className="mt-5 max-w-prose text-xl">{t.learnIntro}</p>
-          <Link href={`/${lang}/learn`} className="btn btn-line mt-7">
-            {t.learnLink}
-          </Link>
+          <h2 className={h2}>{t.navHow}</h2>
+          <ol className="mt-4 divide-y divide-line">
+            {STEPS.map((n) => (
+              <li key={n} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 py-5">
+                <span className="text-muted tabular-nums">{n}</span>
+                <div>
+                  <h3>{t[`step${n}Title`]}</h3>
+                  <p className="mt-1 text-base text-muted">{t[`step${n}Body`]}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ul className="divide-y divide-line">
-          {TRICKS.map((trick) => (
-            <li key={trick}>
-              <Link href={`/${lang}/learn#${trick}`} className="block py-3 text-2xl font-bold hover:text-stamp">
-                {t[`trick_${trick}_name`]}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <SampleReport t={t} />
       </section>
 
-      <section className="border-t border-line">
-        <div className="shell grid gap-x-14 gap-y-12 py-16 max-lg:grid-cols-1 lg:grid-cols-2">
-          <div>
-            <h2 className="text-3xl">{t.languagesTitle}</h2>
-            <p className="mt-3 max-w-prose">{t.languagesBody}</p>
-            <LanguageLinks lang={lang} className="mt-4 flex flex-wrap gap-x-7" />
-          </div>
-          <div>
-            <h2 className="text-3xl">{t.safeTitle}</h2>
-            <p className="mt-3 max-w-prose">{t.safeBody}</p>
-            <p className="mt-3 max-w-prose">{t.neverReal}</p>
-          </div>
+      <section className="screen bg-surface">
+        <div className="shell">
+          <h2 className={h2}>{t.techTitle}</h2>
+          <p className="mt-3 text-xl text-muted">{t.techIntro}</p>
+          <dl className="mt-10 divide-y divide-line border-y border-line">
+            {MODELS.map(([model, does]) => (
+              <div key={model} className="grid gap-x-12 gap-y-1 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-7">
+                <dt className="text-2xl font-semibold">{model}</dt>
+                <dd className="text-xl">{t[does]}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      <section className="bg-asli text-paper-light">
-        <div className="shell flex flex-wrap items-center justify-between gap-8 py-14">
-          <h2 className="max-w-2xl text-3xl sm:text-5xl">{t.closingTitle}</h2>
-          <Link href={studio} className="btn bg-paper px-7 text-xl text-ink hover:bg-paper-light">
-            {t.openStudio}
-          </Link>
+      <section className="shell grid min-h-svh content-center gap-x-16 gap-y-12 py-16 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div>
+          <h2 className={h2}>{t.safeTitle}</h2>
+          <p className="mt-4 max-w-prose text-xl text-muted">{t.safeBody}</p>
+          <p className="mt-4 max-w-prose text-xl text-muted">{t.neverReal}</p>
+        </div>
+        <div>
+          <h2 className={h2}>{t.languagesTitle}</h2>
+          <p className="mt-4 max-w-prose text-xl text-muted">{t.languagesBody}</p>
+          <LanguageLinks lang={lang} className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3" />
         </div>
       </section>
     </Frame>
   );
 }
 
+/** The report, as it looks after someone gives in to being rushed. */
 function SampleReport({ t }: { t: Dictionary }) {
   return (
-    <figure className="rounded-2xl bg-paper-light p-6 sm:p-8">
-      <p className="stamp text-2xl text-stamp">{t.resultFell}</p>
-      <p className="mt-8 text-base text-ink-soft">{t.youSaid}</p>
-      <blockquote className="text-2xl leading-snug font-semibold">{t.sampleSlip}</blockquote>
-      <p className="mt-6 text-base text-ink-soft">{t.weakSpot}</p>
-      <p className="text-2xl font-bold text-stamp">{t.trick_urgency_name}</p>
-      <p>{t.trick_urgency_how}</p>
-      <div className="mt-6 border-t border-line pt-5">
-        <p className="text-base text-ink-soft">{t.sayInstead}</p>
-        <p className="text-2xl font-semibold text-asli">{t.trick_urgency_reply}</p>
+    <figure className="overflow-hidden rounded-lg border border-line">
+      <figcaption className="border-b border-line bg-surface px-6 py-3 text-base text-muted">{t.sampleTitle}</figcaption>
+      <div className="p-6 sm:p-8">
+        <p className="text-2xl font-semibold text-bad">{t.resultFell}</p>
+        <dl className="mt-5 space-y-5">
+          <div>
+            <dt className="text-base text-muted">{t.youSaid}</dt>
+            <dd className="font-semibold">{t.sampleSlip}</dd>
+          </div>
+          <div>
+            <dt className="text-base text-muted">{t.weakSpot}</dt>
+            <dd className="font-semibold">{t.trick_urgency_name}</dd>
+            <dd>{t.trick_urgency_how}</dd>
+          </div>
+          <div>
+            <dt className="text-base text-muted">{t.sayInstead}</dt>
+            <dd className="font-semibold text-good">{t.trick_urgency_reply}</dd>
+          </div>
+        </dl>
       </div>
     </figure>
   );

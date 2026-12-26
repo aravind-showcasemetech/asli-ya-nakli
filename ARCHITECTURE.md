@@ -148,6 +148,8 @@ Visitors are counted by a keyed hash of their address. Without Upstash Redis, ea
 | `src/lib/server` | Sarvam client, caller, referee, coach, session, limits |
 | `src/lib` | Languages, scenarios, scoring, number removal |
 | `src/components/landing` | Landing page sections |
+| `src/components/Document.tsx` | The page shell: fonts, and the light or dark theme before first paint |
+| `src/images`, `public` | Illustrations, and the demo video |
 | `src/components/call` | Studio, call screen, browser audio, report |
 | `src/i18n` | Text for each language; `en.json` is the source |
 | `scripts/translate.mjs` | Translates with 105B, then checks script and meaning with Prism |

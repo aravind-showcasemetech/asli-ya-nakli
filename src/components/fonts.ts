@@ -1,11 +1,11 @@
-/* One Indian type family drawn for every script we call in. Browsers fetch only the scripts a page uses. */
-import "@fontsource-variable/anek-latin";
-import "@fontsource-variable/anek-devanagari";
-import "@fontsource-variable/anek-telugu";
-import "@fontsource-variable/anek-tamil";
-import "@fontsource-variable/anek-kannada";
-import "@fontsource-variable/anek-malayalam";
-import "@fontsource-variable/anek-bangla";
-import "@fontsource-variable/anek-gujarati";
-import "@fontsource-variable/anek-gurmukhi";
-import "@fontsource-variable/anek-odia";
+/* Hanken Grotesk for English, Noto Sans for every Indian script. Browsers fetch only what a page uses. */
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource-variable/noto-sans-telugu";
+import "@fontsource-variable/noto-sans-tamil";
+import "@fontsource-variable/noto-sans-kannada";
+import "@fontsource-variable/noto-sans-malayalam";
+import "@fontsource-variable/noto-sans-bengali";
+import "@fontsource-variable/noto-sans-gujarati";
+import "@fontsource-variable/noto-sans-gurmukhi";
+import "@fontsource-variable/noto-sans-oriya";

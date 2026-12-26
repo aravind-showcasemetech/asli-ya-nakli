@@ -1,7 +1,7 @@
 export function Wordmark() {
   return (
     <>
-      Asli <span className="font-light">ya</span> <span className="text-stamp">Nakli</span>
+      Asli <span className="font-normal">ya</span> <span className="text-bad">Nakli</span>
     </>
   );
 }

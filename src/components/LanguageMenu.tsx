@@ -4,13 +4,13 @@ import { CALL_LANGUAGES, callLanguage } from "@/lib/languages";
 export function LanguageMenu({ lang, path, title }: { lang: string; path: string; title: string }) {
   return (
     <>
-      <button type="button" popoverTarget="languages" className="min-h-11 rounded-md px-2 underline underline-offset-4">
+      <button type="button" popoverTarget="languages" className="min-h-11 rounded-lg px-3 hover:bg-surface">
         {callLanguage(lang)?.native}
       </button>
       <div
         id="languages"
         popover="auto"
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl bg-paper-light p-5 text-ink backdrop:bg-night/60"
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line bg-page p-5 text-text backdrop:bg-black/50"
       >
         <p className="text-xl font-bold">{title}</p>
         <LanguageLinks lang={lang} path={path} className="mt-3 grid grid-cols-2 gap-x-4" />
@@ -29,7 +29,7 @@ export function LanguageLinks({ lang, path = "", className }: { lang?: string; p
             href={`/${l.slug}${path}`}
             lang={l.htmlLang}
             aria-current={l.slug === lang ? "true" : undefined}
-            className="flex min-h-12 items-center text-xl font-semibold underline-offset-4 hover:underline aria-[current]:text-asli"
+            className="flex min-h-12 items-center text-xl font-semibold underline-offset-4 hover:underline aria-[current]:text-accent"
           >
             {l.native}
           </a>

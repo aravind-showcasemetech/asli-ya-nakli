@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { VERDICTS, type CallReply, type Report as ReportData, type Verdict } from "@/lib/types";
-import { Rosette } from "../Rosette";
 import { CallFailed, getReport, rewindCall, sendReply, startCall, type CallError, type Opened } from "./api";
 import { CallAudio } from "./audio";
 import { Report } from "./Report";
@@ -234,65 +233,67 @@ export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }:
   const live = ["speaking", "listening", "typing", "thinking"].includes(phase);
 
   return (
-    <section aria-label={caller.name} className="flex h-full flex-col overflow-hidden bg-night text-paper-light">
-      <p className="bg-asli py-1.5 text-center text-base font-semibold">{t.practiceOnly}</p>
+    <section aria-label={caller.name} className="flex h-full flex-col overflow-hidden bg-page">
+      <p className="bg-surface py-1.5 text-center text-base font-medium text-muted">{t.practiceOnly}</p>
 
       <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-5 pt-5 pb-6">
         {(phase === "ready" || phase === "failed") && (
-          <button type="button" onClick={leave} className="-mt-2 min-h-11 self-start underline underline-offset-4 lg:hidden">
+          <button type="button" onClick={leave} className="-mt-2 link min-h-11 self-start lg:hidden">
             {t.changeCaller}
           </button>
         )}
 
         <div className="text-center">
-          <h2 className="text-3xl">{caller.name}</h2>
-          <p className="text-lg text-line">{caller.org}</p>
-          <p className="mt-1 min-h-7 font-medium text-paper" role="status">
+          <div className="relative mx-auto grid size-24 place-items-center">
+            <div ref={meter} className="absolute inset-0 transition-[scale] duration-75">
+              <div
+                className={`size-full rounded-full ${phase === "listening" ? "bg-good/25" : "bg-accent/20"} ${phase === "speaking" || phase === "ringing" ? "pulse-ring" : ""}`}
+              />
+            </div>
+            <span aria-hidden="true" className="relative grid size-20 place-items-center rounded-full bg-accent text-4xl font-bold text-on-fill">
+              {caller === chosen && chosen.id === "mystery" ? "?" : caller.name[0]}
+            </span>
+          </div>
+          <h2 className="mt-3 text-2xl">{caller.name}</h2>
+          <p className="text-muted">{caller.org}</p>
+          <p className="mt-1 min-h-7 font-medium text-accent" role="status">
             {status[phase]}
           </p>
         </div>
 
         {showCode && live && (
-          <aside className="sms-arrive mt-3 rounded-xl bg-paper-light px-4 py-3 text-ink">
+          <aside className="sms-arrive mt-3 rounded-lg border border-line bg-surface px-4 py-3">
             <p className="text-base font-semibold">{t.smsTitle}</p>
             <p>{t.smsBody.replace("{code}", code)}</p>
           </aside>
         )}
 
-        <div className="relative my-4 min-h-0 flex-1">
-          <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
-            <div ref={meter} className="transition-[scale] duration-75">
-              <Rosette
-                className={`size-72 sm:size-96 ${phase === "listening" ? "text-paper" : "text-asli"} ${live ? "opacity-30" : ""} ${phase === "speaking" || phase === "ringing" ? "rosette-turn" : ""}`}
-              />
-            </div>
-          </div>
-
+        <div className="my-4 min-h-0 flex-1">
           {phase === "ready" && (
-            <div className="relative flex h-full flex-col overflow-y-auto">
-              <div className="m-auto max-w-lg space-y-3 rounded-xl bg-night-raised px-5 py-5">
+            <div className="flex h-full flex-col overflow-y-auto">
+              <div className="m-auto max-w-lg space-y-3 rounded-lg bg-surface px-5 py-5">
                 {chosen.id === "mystery" && <p className="text-xl font-semibold">{t.mysteryIntro}</p>}
                 <p>{t.beforeYouAnswer}</p>
                 <p className="font-semibold">{t.neverReal}</p>
-                <p className="text-base text-line">{t.privacy}</p>
+                <p className="text-base text-muted">{t.privacy}</p>
               </div>
             </div>
           )}
           {phase === "failed" && error && (
-            <div className="relative grid h-full place-items-center">
-              <p className="rounded-xl bg-night-raised px-5 py-5 text-center" role="alert">
+            <div className="grid h-full place-items-center">
+              <p className="rounded-lg bg-surface px-5 py-5 text-center" role="alert">
                 {errorText[error]}
               </p>
             </div>
           )}
           {(live || phase === "deciding" || phase === "reporting") && (
-            <div ref={log} role="log" aria-label={t.conversation} tabIndex={0} className="relative h-full overflow-y-auto">
+            <div ref={log} role="log" aria-label={t.conversation} tabIndex={0} className="h-full overflow-y-auto">
               <ol className="flex min-h-full flex-col justify-end gap-3">
                 {said.map((entry, i) => (
                   <li
                     key={i}
                     className={`w-fit max-w-[88%] rounded-2xl px-4 py-2.5 text-xl leading-normal ${
-                      entry.who === "caller" ? "rounded-bl-sm bg-night-raised" : "self-end rounded-br-sm bg-asli"
+                      entry.who === "caller" ? "rounded-bl-sm bg-surface" : "self-end rounded-br-sm bg-accent text-on-fill"
                     }`}
                   >
                     <span className="sr-only">{entry.who === "caller" ? caller.name : t.youSaid}: </span>
@@ -304,7 +305,7 @@ export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }:
           )}
         </div>
 
-        {micBlocked && live && <p className="mb-4 text-center text-base text-line">{t.micBlocked}</p>}
+        {micBlocked && live && <p className="mb-4 text-center text-base text-muted">{t.micBlocked}</p>}
 
         {phase === "typing" && (
           <form
@@ -324,29 +325,29 @@ export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }:
               placeholder={t.typeHere}
               maxLength={300}
               autoFocus
-              className="min-h-13 min-w-0 flex-1 rounded-lg bg-paper-light px-4 text-ink placeholder:text-ink-soft"
+              className="min-h-13 min-w-0 flex-1 rounded-lg border border-line bg-surface px-4 placeholder:text-muted"
             />
-            <button type="submit" className="btn bg-paper text-ink">
+            <button type="submit" className="btn btn-accent">
               {t.send}
             </button>
           </form>
         )}
 
         {phase === "ready" && (
-          <button type="button" onClick={ring} className="btn bg-paper text-xl text-ink">
+          <button type="button" onClick={ring} className="btn btn-accent text-xl">
             {t.startCall}
           </button>
         )}
 
         {phase === "ringing" && (
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={reset} className="btn bg-stamp text-paper-light">
+            <button type="button" onClick={reset} className="btn btn-bad">
               {t.decline}
             </button>
             <button
               type="button"
               onClick={() => opening.current && void connect(opening.current)}
-              className="btn bg-asli text-paper-light"
+              className="btn btn-good"
             >
               {t.answer}
             </button>
@@ -364,7 +365,7 @@ export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }:
                   key={verdict}
                   type="button"
                   onClick={() => void finish(verdict)}
-                  className={`btn text-xl text-paper-light ${verdict === "real" ? "bg-asli" : "bg-stamp"}`}
+                  className={`btn text-xl ${verdict === "real" ? "btn-good" : "btn-bad"}`}
                 >
                   {verdict === "real" ? t.verdictReal : t.verdictFake}
                 </button>
@@ -376,15 +377,15 @@ export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }:
         {live && (
           <div className="grid gap-3">
             {phase === "listening" && (
-              <button type="button" onClick={() => audio.current?.finishReply()} className="btn bg-paper text-ink">
+              <button type="button" onClick={() => audio.current?.finishReply()} className="btn btn-accent">
                 {t.doneSpeaking}
               </button>
             )}
-            <button type="button" onClick={() => void finish()} className="btn bg-stamp text-paper-light">
+            <button type="button" onClick={() => void finish()} className="btn btn-bad">
               {t.hangUp}
             </button>
             {!micBlocked && (
-              <button type="button" onClick={toggleTyping} className="min-h-11 underline underline-offset-4">
+              <button type="button" onClick={toggleTyping} className="link min-h-11">
                 {byText ? t.speakInstead : t.typeInstead}
               </button>
             )}
@@ -394,7 +395,7 @@ export function CallScreen({ lang, t, length, caller: chosen, onBusy, onLeave }:
         {phase === "failed" && (
           <div className="grid gap-3">
             {error !== "limit" && (
-              <button type="button" onClick={ring} className="btn bg-paper text-ink">
+              <button type="button" onClick={ring} className="btn btn-accent">
                 {t.tryAgain}
               </button>
             )}

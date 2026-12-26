@@ -56,27 +56,27 @@ export function Report({ t, lang, report, onReplay, onAnother }: Props) {
   }
 
   return (
-    <section className="h-full overflow-y-auto bg-paper">
+    <section className="h-full overflow-y-auto bg-page">
       <div className="shell max-w-3xl py-10 sm:py-12">
       <h1
         ref={heading}
         tabIndex={-1}
-        className={`stamp stamp-press text-4xl focus:outline-[1.5px] sm:text-5xl ${missed ? "text-stamp" : "text-asli"}`}
+        className={`text-4xl focus:outline-none sm:text-5xl ${missed ? "text-bad" : "text-good"}`}
       >
         {t[resultKey(report)]}
       </h1>
 
-      <p className="mt-10 max-w-prose text-xl">{report.summary}</p>
+      <p className="mt-5 max-w-prose text-xl">{report.summary}</p>
       {report.summaryAudio && (
         <button type="button" onClick={listen} className="btn btn-line mt-4">
           {t.listenSummary}
         </button>
       )}
 
-      <section className="mt-8 grid rounded-xl bg-ink text-paper-light sm:grid-cols-[auto_1fr]">
-        <p className="border-ink-soft px-6 py-5 max-sm:border-b sm:border-r">
+      <section className="mt-8 grid rounded-lg bg-surface sm:grid-cols-[auto_1fr]">
+        <p className="border-line px-6 py-5 max-sm:border-b sm:border-r">
           <span className="block text-base">{t.scoreLabel}</span>
-          <span className="text-6xl leading-none font-extrabold tabular-nums">{report.score}</span>
+          <span className="text-6xl leading-none font-bold tabular-nums">{report.score}</span>
           <span className="text-xl"> / 100</span>
         </p>
         <div className="px-6 py-5">
@@ -103,22 +103,22 @@ export function Report({ t, lang, report, onReplay, onAnother }: Props) {
           <ul className="mt-2 divide-y divide-line">
             {report.moments.map((moment) => (
               <li key={moment.turn} className="py-7">
-                <p className="text-base text-ink-soft">
+                <p className="text-base text-muted">
                   <span className="tabular-nums">{clock(moment.at)}</span> {t.youSaid}
                 </p>
                 <blockquote className="text-2xl leading-snug font-semibold">{moment.quote}</blockquote>
                 <p className="mt-3">
-                  <strong className={moment.good ? "text-asli" : "text-stamp"}>
+                  <strong className={moment.good ? "text-good" : "text-bad"}>
                     {moment.good ? t.wellDone : t[`trick_${moment.trick}_name`]}
                   </strong>
                 </p>
                 <p className="max-w-prose">{moment.why}</p>
-                <div className="mt-4 rounded-lg bg-paper-light px-5 py-4">
-                  <p className="text-base text-ink-soft">{t.sayInstead}</p>
-                  <p className="text-xl font-semibold text-asli">{moment.say}</p>
+                <div className="mt-4 rounded-lg bg-surface px-5 py-4">
+                  <p className="text-base text-muted">{t.sayInstead}</p>
+                  <p className="text-xl font-semibold text-good">{moment.say}</p>
                 </div>
                 {!moment.good && (
-                  <button type="button" onClick={() => onReplay(moment.turn)} className="btn btn-ink mt-4">
+                  <button type="button" onClick={() => onReplay(moment.turn)} className="btn btn-accent mt-4">
                     {t.replayMoment}
                   </button>
                 )}
@@ -129,7 +129,7 @@ export function Report({ t, lang, report, onReplay, onAnother }: Props) {
       )}
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <button type="button" onClick={onAnother} className="btn btn-ink">
+        <button type="button" onClick={onAnother} className="btn btn-accent">
           {t.practiseAnother}
         </button>
         <button type="button" onClick={() => void share()} className="btn btn-line">
